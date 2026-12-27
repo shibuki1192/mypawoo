@@ -46,11 +46,11 @@ svg.i.f{fill:currentColor;stroke:none;fill-rule:evenodd}
 
 /* 全体 */
 #top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid #14171d;padding-top:env(safe-area-inset-top)}
-#top>div{max-width:640px;margin:auto;height:47px;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:0 6px}
-#top h1{font-size:17px;margin:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;grid-column:2;grid-row:1}
-#top>div>button:not(#me){width:48px;height:47px;display:grid;place-items:center;color:var(--link);grid-row:1}
+#top>div{max-width:640px;margin:auto;height:47px;display:grid;grid-template-columns:48px 1fr 42px 46px;align-items:center;padding:0 4px 0 6px}
+#top h1{font-size:17px;margin:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;grid-column:1/-1;grid-row:1;padding:0 92px}
+#top>div>button:not(#me){position:relative;width:100%;height:47px;display:grid;place-items:center;color:var(--link);grid-row:1}
 #top svg{width:24px;height:24px}
-#live,#reload{grid-column:3}#menuB,#back{grid-column:1}
+#live,#live[hidden]+#reload{grid-column:4}#reload{grid-column:3}#reload.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}#menuB,#back{grid-column:1}
 #me{grid-column:2;grid-row:1;justify-self:center;max-width:100%;display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;font-size:14px}
 #me img{width:31px;height:31px;border-radius:50%;object-fit:cover;flex:none}
 #me b,#me span{display:block;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -156,7 +156,7 @@ dialog::backdrop{background:#0b0a1cb0}
 </div>
 
 <div id="app" hidden>
-  <header id="top"><div><button id="menuB" aria-label="メニュー"></button><button id="back" aria-label="戻る" hidden></button><button id="me" aria-label="自分のプロフィール"></button><h1 hidden></h1><button id="live"></button><button id="reload" aria-label="再読み込み" hidden></button></div></header>
+  <header id="top"><div><button id="menuB" aria-label="メニュー"></button><button id="back" aria-label="戻る" hidden></button><button id="me" aria-label="自分のプロフィール"></button><h1 hidden></h1><button id="live"></button><button id="reload" aria-label="更新" hidden></button></div></header>
   <main id="main"></main>
   <nav id="nav" aria-label="メニュー"><div></div></nav>
 </div>
@@ -319,7 +319,7 @@ function list(path,render,empty){const items=h('div'),note=h('div',{class:'note'
 let tab='home',tabs={},stack=[];
 const TABS=[['home','ホーム','home'],['bell','通知','bell'],['local','ローカル','people'],['media','メディア','photo'],['fed','連合','globe'],['dm','DM','reply'],['','Toot','pen']];
 const cur=()=>stack.at(-1)||tabs[tab];
-function paint(){const p=cur();[...$('#main').children].forEach(x=>x.hidden=x!==p.el);const sub=!!stack.length;$('#top h1').textContent=p.title;$('#top h1').hidden=$('#back').hidden=!sub;$('#me').hidden=$('#menuB').hidden=$('#live').hidden=sub;$('#reload').hidden=!sub||!p.reload;document.querySelectorAll('#nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,p.y||0)}
+function paint(){const p=cur();[...$('#main').children].forEach(x=>x.hidden=x!==p.el);const sub=!!stack.length;$('#top h1').textContent=p.title;$('#top h1').hidden=$('#back').hidden=!sub;$('#me').hidden=$('#menuB').hidden=$('#live').hidden=sub;$('#reload').hidden=!p.reload;document.querySelectorAll('#nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,p.y||0)}
 function push(p){if(document.querySelector('dialog[open]'))return;cur().y=scrollY;stack.push(p);$('#main').append(p.el);history.pushState({d:stack.length},'');paint()}
 addEventListener('popstate',e=>{const dl=document.querySelector('dialog[open]');if(dl){dl.close();const f=onClose;onClose=null;if(dl.id==='view')dl.replaceChildren();f?.();return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint()});
@@ -383,7 +383,8 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
 let live=store.get('live')!==false;const drawLive=()=>{const b=$('#live');b.replaceChildren(icon(live?'pause':'play'));b.setAttribute('aria-label',live?'自動更新を止める':'自動更新を始める')};drawLive();
 $('#live').onclick=()=>{live=!live;store.set('live',live);drawLive();toast(live?'自動更新を始めました':'自動更新を止めました');if(live)tick()};
 $('#menuB').append(icon('sliders'));$('#back').append(icon('back'));$('#reload').append(icon('reload'));
-$('#back').onclick=()=>history.back();$('#reload').onclick=()=>cur().reload();
+$('#back').onclick=()=>history.back();$('#reload').onclick=async e=>{const b=e.currentTarget;b.classList.add('spin');b.disabled=true;scrollTo(0,0);try{await cur().reload()}finally{b.classList.remove('spin');b.disabled=false}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 $('#me').onclick=()=>profile(me.id);
 const item=(l,f)=>h('button',{class:'plain',onclick:()=>{onClose=f;close()}},l);
 $('#menuB').onclick=()=>{$('#menu').replaceChildren(h('div',{class:'b'},h('div',{},h('b',{},me.name),h('div',{class:'to'},`@${me.acct}@${S.host}`)),item('検索',searchPage),item('お気に入り',()=>listPage('お気に入り','/api/v1/favourites?limit=20','お気に入りはまだありません。')),item('ブックマーク',()=>listPage('ブックマーク','/api/v1/bookmarks?limit=20','ブックマークはまだありません。')),item('自分の投稿',()=>profile(me.id)),h('button',{class:'plain',style:'color:var(--pink)',onclick:()=>{onClose=async()=>{if(await ask('ログアウトしますか？書きかけの下書きも消えます。','ログアウト'))logout()};close()}},'ログアウト'),h('button',{class:'plain','data-close':true},'閉じる')));open($('#menu'))};
