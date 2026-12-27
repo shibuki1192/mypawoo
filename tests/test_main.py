@@ -56,7 +56,7 @@ def handle(r):
 with sync_playwright() as pw:
     b=pw.chromium.launch();c=b.new_context(viewport=dict(width=390,height=844),device_scale_factor=1.5,has_touch=True,locale='ja-JP');g=c.new_page();errs=[];g.set_default_timeout(6000)
     g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:m.type=='error' and errs.append(m.text))
-    c.route('https://pawoo.net/**',handle);c.route('https://app.test/**',lambda r:r.fulfill(content_type='text/html',body=html))
+    c.route('https://pawoo.net/**',handle);c.route_web_socket(re.compile('^wss:'),lambda w:None);c.route('https://app.test/**',lambda r:r.fulfill(content_type='text/html',body=html))
     shot=lambda n:(g.wait_for_timeout(250),g.screenshot(path=OUT/f'{n}.png'))
     g.goto('https://app.test/');shot('1login');g.click('#lf .btn');g.wait_for_selector('.st')
     assert '?' not in g.url;g.wait_for_timeout(400);shot('2home')

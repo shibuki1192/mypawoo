@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src https: data: blob:; media-src https: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https: wss:; img-src https: data: blob:; media-src https: blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -202,6 +202,11 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #top>div>#me svg{width:14px;height:14px;color:var(--sub);flex:none}
 @media(max-width:600px){#compose{position:fixed;inset:auto 0 0;margin:0;width:100%;height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none;border-radius:28px 28px 0 0}}
 @media(prefers-reduced-transparency:reduce){#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+#pop{position:fixed;inset:calc(env(safe-area-inset-top) + 8px) 8px auto;margin:0 auto;width:auto;max-width:480px;border:0;padding:0;border-radius:22px;color:var(--ink);background:var(--soft);box-shadow:0 8px 28px #0009;touch-action:none}
+#pop:popover-open{animation:popin .25s ease-out}@keyframes popin{from{transform:translateY(-120%)}}@media(prefers-reduced-motion:reduce){#pop:popover-open{animation:none}}
+#pop button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px 10px 12px;text-align:left}#pop img.pi{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
+#pop button>div{flex:1;min-width:0}#pop b,#pop span{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.4}#pop b{-webkit-line-clamp:2;font-size:14px;font-weight:600}#pop span{-webkit-line-clamp:1;font-size:13px;color:var(--sub)}
+#pop svg{width:20px;height:20px;flex:none;color:var(--link)}#pop .favourite svg{color:#d09a2c}#pop .reblog svg{color:var(--green)}
 #toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:23px;font-size:15px;z-index:20;width:max-content;max-width:calc(100% - 32px);border:0;margin:0;inset-block-start:auto}
 </style>
 </head>
@@ -248,6 +253,7 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 <dialog id="ask" aria-label="確認"></dialog>
 <dialog id="accs" aria-label="アカウントの切り替え"></dialog>
 <dialog id="menu" aria-label="メニュー"></dialog>
+<div id="pop" role="status" popover="manual"></div>
 <div id="toast" role="status" popover="manual"></div>
 
 <script>
@@ -292,7 +298,7 @@ const guard=async(fn,btn)=>{if(btn)btn.disabled=true;try{return await fn()}catch
 /* ---- ログイン ---- */
 const web=location.protocol==='https:'||location.protocol==='http:';
 const redirect=web?location.origin+location.pathname:'urn:ietf:wg:oauth:2.0:oob';
-function showLogin(err){closeAll();$('#app').hidden=true;$('#login').hidden=false;$('#lf').hidden=false;$('#cf').hidden=true;const e=$('#login .err');e.hidden=!err;e.textContent=err||'';$('#cancel').hidden=!S;clearInterval(timer)}
+function showLogin(err){closeAll();$('#app').hidden=true;$('#login').hidden=false;$('#lf').hidden=false;$('#cf').hidden=true;const e=$('#login .err');e.hidden=!err;e.textContent=err||'';$('#cancel').hidden=!S;clearInterval(timer);hangUp();hidePop()}
 $('#lf').addEventListener('submit',async ev=>{ev.preventDefault();const b=ev.submitter||$('#lf .btn');b.disabled=true;
   try{let host;try{host=new URL('https://'+$('#host').value.trim().replace(/^https?:\/\//,'').replace(/^.*@/,'')).host}catch{throw fail('サーバー名を確認してください。例: pawoo.net')}
     const{d}=await call(host,'/api/v1/apps',{method:'POST',json:{client_name:APP,redirect_uris:redirect,scopes:SCOPE}});
@@ -424,16 +430,16 @@ function notif(n){const a=n.account,[ic,tx]=NT[n.type]||['bell','さんからの
   return h('article',{class:'st nt'},head,a&&accRow(a))}
 
 /* ---- 続きを自動で読み込む一覧 ---- */
-function list(path,render,empty){const items=h('div'),note=h('div',{class:'note'}),end=h('div',{class:'more'}),el=h('div',{},items,note,end);let next=path,busy=false,gen=0;const o={el,items,first:null,seen:new Set()};
+function list(path,render,empty){const items=h('div'),note=h('div',{class:'note'}),end=h('div',{class:'more'}),el=h('div',{},items,note,end);let next=path,busy=false,gen=0;const o={el,items,first:null,ready:false,seen:new Set()};
   const add=(arr,front)=>{const f=arr.filter(x=>!o.seen.has(x.id));f.forEach(x=>o.seen.add(x.id));const n=f.map(render);front?items.prepend(...n):items.append(...n)};
   const load=async()=>{if(busy||!next)return;busy=true;const g=gen;note.hidden=false;note.replaceChildren(spinner());
-    try{const{d,r}=await api(next);if(g!==gen)return;if(!o.first&&d[0])o.first=d[0].id;add(d);const m=(r.headers.get('Link')||'').match(/<([^>]+)>;\s*rel="next"/);next=null;if(m&&d.length){const u=new URL(m[1]);if(u.host===S.host)next=u.pathname+u.search}
+    try{const{d,r}=await api(next);if(g!==gen)return;if(!o.first&&d[0])o.first=d[0].id;add(d);o.ready=true;const m=(r.headers.get('Link')||'').match(/<([^>]+)>;\s*rel="next"/);next=null;if(m&&d.length){const u=new URL(m[1]);if(u.host===S.host)next=u.pathname+u.search}
       note.hidden=items.childElementCount>0;note.textContent=empty;o.onload?.()}
     catch(e){if(g!==gen)return;note.replaceChildren(e.message+' ',h('button',{class:'plain',onclick:()=>{busy=false;load()}},'もう一度読み込む'));return}
     finally{if(g===gen)busy=false}
     if(next&&el.isConnected&&end.getBoundingClientRect().top<innerHeight+600&&el.offsetParent)load()};
   const io=new IntersectionObserver(e=>e[0].isIntersecting&&!note.querySelector('button')&&load(),{rootMargin:'600px'});io.observe(end);
-  o.reload=()=>{gen++;busy=false;next=path;o.first=null;o.seen.clear();items.replaceChildren();return load()};
+  o.reload=()=>{gen++;busy=false;next=path;o.first=null;o.ready=false;o.seen.clear();items.replaceChildren();return load()};
   o.fresh=async()=>{if(!o.first)return[];return(await api(path+(path.includes('?')?'&':'?')+'since_id='+o.first)).d};
   o.prepend=arr=>{if(arr[0])o.first=arr[0].id;add(arr,true);note.hidden=true};return o}
 
@@ -441,16 +447,16 @@ function list(path,render,empty){const items=h('div'),note=h('div',{class:'note'
 let tab='home',tabs={},stack=[];
 const TABS=[['home','ホーム','home'],['bell','通知','bell'],['local','ローカル','people'],['media','メディア','photo'],['fed','連合','globe'],['dm','DM','mail'],['','Toot','pen']];
 const cur=()=>stack.at(-1)||tabs[tab];
-function paint(){const p=cur();[...$('#main').children].forEach(x=>x.hidden=x!==p.el);const sub=!!stack.length;$('#top h1').textContent=p.title;$('#top h1').hidden=$('#back').hidden=!sub;$('#me').hidden=$('#menuB').hidden=$('#live').hidden=sub;$('#reload').hidden=!p.reload||!!p.sheet;$('#done').hidden=!p.sheet;const prev=stack.at(-2)||tabs[tab],bk=$('#back');bk.classList.toggle('lab',!!(p.sheet&&prev));bk.replaceChildren(icon('back'),...(p.sheet&&prev?[prev.title]:[]));document.querySelectorAll('#nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,p.y||0)}
+function paint(){const p=cur();[...$('#main').children].forEach(x=>x.hidden=x!==p.el);const sub=!!stack.length;$('#top h1').textContent=p.title;$('#top h1').hidden=$('#back').hidden=!sub;$('#me').hidden=$('#menuB').hidden=$('#live').hidden=sub;$('#reload').hidden=!p.reload||!!p.sheet;$('#done').hidden=!p.sheet;const prev=stack.at(-2)||tabs[tab],bk=$('#back');bk.classList.toggle('lab',!!(p.sheet&&prev));bk.replaceChildren(icon('back'),...(p.sheet&&prev?[prev.title]:[]));document.querySelectorAll('#nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,p.y||0);if(!sub&&tab==='bell')seen()}
 function push(p){if(document.querySelector('dialog[open]'))return;cur().y=scrollY;stack.push(p);$('#main').append(p.el);history.pushState({d:stack.length},'');paint()}
 let after=null;
 addEventListener('popstate',e=>{const dl=opened.at(-1)?.[0];if(dl){
   if(dl.id==='compose'&&dirty()){history.pushState({d:stack.length,g:1},'');ask('この内容を破棄しますか？','破棄する',C.to?'書いた返信は保存されません。':'本文は下書きに残りますが、画像と注意書きは保存されません。').then(ok=>{if(ok){C.done=true;close()}});return}
-  dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.id==='view')dl.replaceChildren();f?.();return}
+  dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.id==='view')dl.replaceChildren();f?.();setTimeout(announce,300);return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint();const f=after;after=null;f?.()});
 function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};history.go(-stack.length);return}
   if(t===tab){if(scrollY>50)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else cur().reload?.();return}
-  cur().y=scrollY;tab=t;if(!tabs[t]){tabs[t]=MAKE[t]();$('#main').append(tabs[t].el)}paint();if(t==='bell')seen()}
+  cur().y=scrollY;tab=t;if(!tabs[t]){tabs[t]=MAKE[t]();$('#main').append(tabs[t].el)}paint()}
 const T='/api/v1/timelines/';
 // 新着つきタイムライン。自動更新中で一番上にいるときはそのまま差し込み、それ以外はボタンで知らせる
 function timeline(title,path,empty){const l=list(path,s=>card(s),empty);const p={title,list:l,pending:null};
@@ -465,10 +471,15 @@ const MAKE={
   fed:()=>timeline('連合',T+'public?limit=20','投稿がありません。'),
   bell(){const N='/api/v1/notifications?limit=20',ls={};const all=ls.a=list(N,notif,'通知はまだありません。');all.onload=()=>{if(tab==='bell')seen()};
     const rep=()=>list(N+'&types[]=mention&'+['favourite','reblog','follow','follow_request','poll','status','update'].map(t=>'exclude_types[]='+t).join('&'),n=>n.type==='mention'?notif(n):h('div'),'返信はまだありません。');
-    const box=h('div',{},all.el),p={title:'通知',list:all,reload:()=>ls[k].reload()};let k='a';
+    const box=h('div',{},all.el),p={title:'通知',list:all,wait:[],reload:()=>{p.wait=[];nb.hidden=true;return Promise.all(Object.values(ls).map(l=>l.reload()))}};let k='a';
+    // 新着を足す。上の方を見ているときはそのまま差し込み、読んでいる途中ならボタンで知らせる
+    const nb=h('button',{class:'fresh',hidden:true,onclick:()=>{p.show();scrollTo(0,0)}});
+    p.show=()=>{const w=p.wait;p.wait=[];nb.hidden=true;if(w.length>=20)p.reload();else if(w.length){all.prepend(w);if(ls.r?.ready)ls.r.prepend(w.filter(n=>n.type==='mention'))}if(cur()===p)seen()};
+    p.add=d=>{if(!all.ready)return;const w=d.filter(n=>!all.seen.has(n.id)&&(!all.first||newer(n.id,all.first)));if(!w.length)return;p.wait=w;if((cur()===p?scrollY:p.y||0)<50&&!opened.length)return p.show();nb.textContent=`新しい通知を表示（${w.length>=20?'20件以上':w.length+'件'}）`;nb.hidden=false};
+    p.top=()=>{if(k!=='a')pick('a');p.y=0;p.show()};p.all=()=>k==='a';
     const pick=id=>{k=id;ls[k]??=rep();box.replaceChildren(ls[k].el);bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));scrollTo(0,0)};
     const bar=h('div',{class:'seg'},[['a','すべて'],['r','返信']].map(([id,l])=>h('button',{'data-k':id,'aria-pressed':String(id==='a'),onclick:()=>pick(id)},l)));
-    p.el=h('section',{class:'nsec'},bar,box);return p},
+    p.el=h('section',{class:'nsec'},bar,nb,box);return p},
   dm(){const l=list('/api/v1/conversations?limit=20',c=>c.last_status?card(c.last_status):h('div'),'DMはまだありません。');return{title:'DM',el:h('section',{},l.el),list:l,reload:()=>l.reload()}}
 };
 function listPage(title,path,empty,render=s=>card(s),sheet=false){const l=list(path,render,empty);push({title,sheet,el:h('section',{},l.el),reload:()=>l.reload()})}
@@ -482,9 +493,36 @@ function searchPage(){const hint=()=>h('div',{class:'note'},'人、ハッシュ�
   const typed=e=>{clearTimeout(wait);if(!q.value)find();else if(!e.isComposing)wait=setTimeout(find,500)};q.addEventListener('input',typed);q.addEventListener('compositionend',()=>{clearTimeout(wait);wait=setTimeout(find,500)});
   const f=h('form',{class:'find',onsubmit:e=>{e.preventDefault();q.blur();find(true)}},q);clearable(q,icon('search'));
   push({title:'検索',el:h('section',{},f,out)});q.focus()}
-function seen(){const f=tabs.bell?.list.first;if(f)store.set(own('seen'),f);badge(0)}
+function seen(){const f=tabs.bell?.list.first;if(f)store.set(own('seen'),f);badge(tabs.bell?.wait.length||0)}
 // 通知タブの赤い印。数は前に通知を開いたあとに届いた件数
 function badge(n){const b=$('#nav [data-t=bell]');b.classList.toggle('new',n>0);b.dataset.n=n>20?'20+':n;n>0?b.setAttribute('aria-label',`通知、新着${b.dataset.n}件`):b.removeAttribute('aria-label')}
+
+/* ---- 通知をすぐ受け取る ---- */
+const newer=(a,b)=>a.length!==b.length?a.length>b.length:a>b;// 番号は桁が大きいので文字のまま比べる
+let told=null,news=[],popT,ws,wsT,wsN=0,asking=null,again=false;
+const hidePop=()=>{clearTimeout(popT);try{$('#pop').hidePopover()}catch{}};
+// 新着を画面の上に数秒出す。メニューや投稿画面を開いている間は待ち、閉じてから出す
+function announce(){if(!news.length||opened.length||!S||$('#app').hidden)return;const [n]=news,more=news.length-1;news=[];if(cur()===tabs.bell&&tabs.bell.all())return;
+  const a=n.account,[ic,tx]=n.type==='mention'?['reply','さんから返信が届きました']:NT[n.type]||['bell','さんからのお知らせ'],s=n.status,doc=s&&new DOMParser().parseFromString((s.content||'').replace(/<br\s*\/?>|<\/p>/g,' '),'text/html');
+  const sub=more?`ほかにも新しい通知が${more>=20?'20件以上':more+'件'}あります`:s&&(s.spoiler_text||doc.body.textContent.trim()||(s.media_attachments?.length?'画像':''));
+  hidePop();$('#pop').replaceChildren(h('button',{class:n.type,onclick:()=>{hidePop();tabs.bell?.top();if(cur()!==tabs.bell)go('bell')}},a&&h('img',{class:'pi',src:safeUrl(a.avatar_static||a.avatar),alt:''}),h('div',{},h('b',{},h('i',{style:'font-style:normal'},n.type==='poll'||!a?'アンケートが終了しました':[...nameOf(a),tx])),sub&&h('span',{},sub)),icon(ic)));
+  try{$('#pop').showPopover()}catch{}popT=setTimeout(hidePop,6000)}
+{let y=null;const p=$('#pop');p.addEventListener('touchstart',e=>{y=e.touches[0].clientY},{passive:true});p.addEventListener('touchmove',e=>{if(y!==null&&e.touches[0].clientY-y<-20){y=null;hidePop()}},{passive:true})}
+// 新しい通知を取りに行き、赤い印・通知の一覧・お知らせに反映する。取得中に呼ばれたら、終わってからもう一度行う
+function checkNews(){if(!S||document.hidden||$('#app').hidden)return;if(asking===S){again=true;return}const s=asking=S;again=false;
+  const last=store.get(own('seen'));return api('/api/v1/notifications?limit=21'+(last?'&since_id='+last:'')).then(({d})=>{if(S!==s)return;const mark=store.get(own('seen'));
+    const i=d.findIndex(n=>n.id===mark);const un=i<0?d.filter(n=>!mark||newer(n.id,mark)):d.slice(0,i);badge(un.length);
+    if(told!==null)news=[...un.filter(n=>newer(n.id,told)),...news];const top=d[0]?.id||mark||'0';if(told===null||newer(top,told))told=top;
+    announce();tabs.bell?.add(d)}).catch(()=>{}).finally(()=>{if(asking===s)asking=null;if(again&&S===s){again=false;checkNews()}})}
+// サーバーとつないだままにして、通知が届いた合図をもらう。切れたら間をあけてつなぎ直す（その間も30秒ごとの確認は続く）
+function hangUp(){clearTimeout(wsT);const w=ws;ws=null;w?.close()}
+async function listen(){hangUp();if(!S||document.hidden||$('#app').hidden)return;const s=S,mine=ws={close(){}};
+  const retry=()=>{ws=null;delete s.stream;clearTimeout(wsT);wsT=setTimeout(listen,Math.min(60000,3000*2**wsN++))};
+  try{if(!s.stream){const u=new URL((await call(s.host,'/api/v1/instance')).d.urls?.streaming_api||'wss://'+s.host);if(ws!==mine)return;s.stream=u.protocol==='wss:'?u.origin:'wss://'+s.host}
+    const w=ws=new WebSocket(s.stream+'/api/v1/streaming/?stream=user:notification',s.token);
+    w.onopen=()=>{if(ws!==w)return;if(wsN)checkNews();wsN=0};w.onmessage=e=>{if(ws!==w)return;try{if(JSON.parse(e.data).event==='notification')checkNews()}catch{}};w.onclose=()=>{if(ws===w)retry()}
+  }catch{if(ws===mine)retry()}}
+
 function tagPage(name){const l=list(`/api/v1/timelines/tag/${encodeURIComponent(name)}?limit=20`,s=>card(s),'このタグの投稿はありません。');push({title:'#'+name,el:h('section',{},l.el),reload:()=>l.reload()})}
 function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,el,reload:async()=>{el.replaceChildren(card(s,true),h('div',{class:'note'},spinner()));
     try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true);el.replaceChildren(...b.d.ancestors.map(x=>card(x)),c,...b.d.descendants.map(x=>card(x)));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
@@ -532,7 +570,7 @@ let live=store.get('live')!==false;const drawLive=()=>{const b=$('#live');b.repl
 $('#live').onclick=()=>{live=!live;store.set('live',live);drawLive();toast(live?'自動更新を始めました':'自動更新を止めました');if(live)tick()};
 $('#menuB').append(icon('more'));$('#done').onclick=()=>history.go(-stack.length);$('#reload').append(icon('reload'));
 $('#back').onclick=()=>history.back();$('#reload').onclick=async e=>{const b=e.currentTarget;b.classList.add('spin');b.disabled=true;scrollTo(0,0);try{await cur().reload()}finally{b.classList.remove('spin');b.disabled=false}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hangUp();else{wsN=0;tick();listen()}});addEventListener('online',()=>{wsN=0;tick();listen()});
 $('#me').onclick=()=>{const d=$('#accs');d.style.setProperty('--h',$('#top').offsetHeight+'px');
   const leave=f=>()=>{if(C.busy){toast('投稿が終わってから操作してください。');return}onClose=f;close()};
   d.replaceChildren(...accounts().map(a=>{const on=sid(a)===sid(S);return h('div',{class:'ac'},
@@ -547,8 +585,8 @@ function accountMenu(){showMenu($('#me'),who(),[[linkItem('サーバーの設定
 $('#menuB').onclick=e=>showMenu(e.currentTarget,who(),[[item('検索','search',searchPage),item('お気に入り','star',()=>listPage('お気に入り','/api/v1/favourites?limit=20','お気に入りはまだありません。')),item('ブックマーク','mark',()=>listPage('ブックマーク','/api/v1/bookmarks?limit=20','ブックマークはまだありません。')),item('自分のプロフィール','user',()=>profile(me.id))],[quit()]]);
 $('#nav>div').append(h('div',{class:'tabs'}));
 for(const[t,l,i]of TABS)$(t?'#nav .tabs':'#nav>div').append(t?h('button',{'data-t':t,onclick:()=>go(t)},icon(i),l):h('button',{class:'toot','aria-label':'Toot（投稿を書く）',onclick:()=>compose()},icon(i),l));
-async function tick(){if(!S||document.hidden||$('#app').hidden)return;const s=S;try{if(live&&!stack.length)await tabs[tab].check?.();const last=store.get(own('seen')),{d}=await api('/api/v1/notifications?limit=21'+(last?'&since_id='+last:''));if(S!==s)return;const i=d.findIndex(n=>n.id===store.get(own('seen')));badge(i<0?d.length:i)}catch{}}
-function boot(){$('#login').hidden=true;$('#app').hidden=false;badge(0);$('#me').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},plainName(me)),h('span',{},S.host)),icon('down'));closeAll();$('#main').replaceChildren();stack=[];tabs={};tab='home';history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);tick()}
+async function tick(){if(!S||document.hidden||$('#app').hidden)return;checkNews();if(live&&!stack.length)try{await tabs[tab].check?.()}catch{}}
+function boot(){$('#login').hidden=true;$('#app').hidden=false;badge(0);$('#me').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},plainName(me)),h('span',{},S.host)),icon('down'));closeAll();$('#main').replaceChildren();stack=[];tabs={};tab='home';history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);told=null;news=[];hidePop();wsN=0;tick();listen()}
 const q=new URLSearchParams(location.search);
 if(q.has('code')||q.has('error')){const p=store.get('pending');history.replaceState({d:0},'',location.pathname);
   if(q.has('error')||!p||p.state!==q.get('state')){S?boot():showLogin(q.has('error')?'ログインが許可されませんでした。':'もう一度ログインしてください。')}

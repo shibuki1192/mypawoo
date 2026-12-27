@@ -20,6 +20,7 @@ def h2(r):
 with sync_playwright() as pw:
     b=pw.chromium.launch();c=b.new_context(viewport=dict(width=393,height=760),device_scale_factor=1.5,locale='ja-JP');g=c.new_page();g.set_default_timeout(6000);errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
     for h in('pawoo.net','mstdn.example'):c.route(f'https://{h}/**',h2)
+    c.route_web_socket(re.compile('^wss:'),lambda w:None)
     cur=[html]
     c.route('https://app.test/**',lambda r:r.fulfill(content_type='text/html',body=cur[0]))
     g.goto('https://app.test/');g.click('#lf .btn');g.wait_for_selector('.st');g.click('.toot');g.fill('#txt','下書きA');g.go_back()
