@@ -126,6 +126,8 @@ button,.btn,.pill{transition:opacity .15s}
 .set label{display:flex;align-items:center;gap:16px;min-height:52px;padding:10px 16px;margin:16px;border-radius:14px;background:var(--soft);font-size:16px}.set label span{flex:1}.set p,.set ol{margin:12px 32px;color:var(--sub);font-size:14px}.set ol{padding-left:20px}.set .sw:disabled{opacity:.4}
 .prof{padding:20px 16px;border-bottom:1px solid var(--line)}
 .prof .av{width:76px;height:76px;border-radius:8px}.prof h2{margin:10px 0 0;font-size:22px;line-height:1.3}
+/* 背景画像。アイコンを下の端に重ねる */
+.prof .hd{display:block;width:calc(100% + 32px);max-width:none;margin:-20px -16px 0;aspect-ratio:3/1;object-fit:cover;background:var(--soft)}.prof .hd+.av{position:relative;margin-top:-38px;box-shadow:0 0 0 3px var(--bg)}
 .prof .c{color:var(--sub);font-size:14px;margin-top:8px}
 .find{padding:12px 16px}.find .cl>svg{position:absolute;left:13px;top:13px;width:18px;height:18px;color:var(--sub);pointer-events:none}.find .field{border:0;border-radius:22px;background:var(--fill);padding-left:38px;appearance:none;-webkit-appearance:none}.find input::-webkit-search-cancel-button{display:none}
 .acc{position:relative;display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;width:100%;min-height:60px;padding:7px 36px 7px 16px;text-align:left;font-size:15px;line-height:20px}
@@ -609,8 +611,10 @@ function notifyPage(start){const s=S,on=h('input',{type:'checkbox',role:'switch'
 function tagPage(name){const l=list(`/api/v1/timelines/tag/${encodeURIComponent(name)}?limit=20`,s=>card(s),'このタグの投稿はありません。');push({title:'#'+name,el:h('section',{},l.el),reload:keep=>l.reload(keep)})}
 function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,el,reload:async()=>{el.replaceChildren(card(s,true),h('div',{class:'note'},spinner()));
     try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true);el.replaceChildren(...b.d.ancestors.map(x=>card(x)),c,...b.d.descendants.map(x=>card(x)));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
+// 背景画像を決めていない人には、サーバーが missing.png を返す
+const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
 function profile(id){const el=h('section'),p={title:'プロフィール',el};const l=list(`/api/v1/accounts/${encodeURIComponent(id)}/statuses?limit=20`,s=>card(s),'投稿がありません。');const top=h('div',{class:'prof'},spinner());el.append(top,l.el);
-  p.reload=keep=>Promise.all([l.reload(keep),head(keep)]);const head=keep=>api('/api/v1/accounts/'+encodeURIComponent(id)).then(({d:a})=>top.replaceChildren(avatar(a),h('h2',{},nameOf(a)),h('div',{class:'c',style:'margin:0 0 8px'},'@'+a.acct),h('div',{class:'tx'},rich(a.note,a.emojis)),h('div',{class:'c'},`投稿 ${a.statuses_count.toLocaleString()}　フォロー ${a.following_count.toLocaleString()}　フォロワー ${a.followers_count.toLocaleString()}`),safeUrl(a.url)&&h('a',{class:'pill',style:'margin-top:12px',href:safeUrl(a.url),target:'_blank',rel:'noopener noreferrer'},icon('out'),'元のページで開く'))).catch(e=>{if(!keep)top.textContent=e.message});push(p);head()}
+  p.reload=keep=>Promise.all([l.reload(keep),head(keep)]);const head=keep=>api('/api/v1/accounts/'+encodeURIComponent(id)).then(({d:a})=>top.replaceChildren(...[cover(a)].filter(Boolean),avatar(a),h('h2',{},nameOf(a)),h('div',{class:'c',style:'margin:0 0 8px'},'@'+a.acct),h('div',{class:'tx'},rich(a.note,a.emojis)),h('div',{class:'c'},`投稿 ${a.statuses_count.toLocaleString()}　フォロー ${a.following_count.toLocaleString()}　フォロワー ${a.followers_count.toLocaleString()}`),safeUrl(a.url)&&h('a',{class:'pill',style:'margin-top:12px',href:safeUrl(a.url),target:'_blank',rel:'noopener noreferrer'},icon('out'),'元のページで開く'))).catch(e=>{if(!keep)top.textContent=e.message});push(p);head()}
 
 /* ---- 投稿する ---- */
 let C={files:[]},key=null;
