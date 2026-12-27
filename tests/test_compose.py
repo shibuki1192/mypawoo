@@ -85,7 +85,24 @@ with sync_playwright() as pw:
     KB(793);N=box('#send');X=box('#compose .box');assert N['y']>=X['y']+X['height'] and g.is_visible('#as');g.click('#compose .x');wait()
     # 新しい投稿でも、長い文のまま投稿ボタンが見える
     g.click('.toot');g.fill('#txt','長い文\n'*40);KB(367);N,X=box('#send'),box('#compose .box');assert N['y']+N['height']<=367 and X['y']+X['height']<=367 and g.is_visible('#as'),(N,X);shot('c14newkb');g.fill('#txt','');g.click('#compose .x');wait()
-    reply(49);fits(367);shot('c15long');g.click('#compose .x');wait();reply(48);KB(367);X=box('#compose .box');assert X['y']+X['height']<=367,X;shot('c16cw');g.click('#compose .x');wait()
+    reply(49);fits(367);assert box('#compose .to')['height']>=135,box('#compose .to');shot('c15long')
+    # 元のトゥートは指で動かせて、最後まで読める。どこを動かしても後ろは動かない（動かせる所がなければ指の動きを止める）
+    cdp=c.new_cdp_session(g);g.evaluate("window.mv=[];addEventListener('touchmove',e=>mv.push(e.defaultPrevented))")
+    def drag(sel,d,ms=16):
+        b=box(sel);x,y=b['x']+b['width']/2,b['y']+b['height']/2;P=lambda t,k=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if k is None else [dict(x=x,y=y+d*k)]))
+        g.evaluate('mv.length=0');P('touchStart',0)
+        for i in range(1,11):P('touchMove',i/10);g.wait_for_timeout(ms)
+        g.wait_for_timeout(120 if ms>16 else 0);P('touchEnd');g.wait_for_timeout(60);return g.evaluate('mv')
+    top=lambda:g.evaluate("document.querySelector('#compose .to').scrollTop");more=lambda:g.evaluate("document.querySelector('#compose .to').classList.contains('cont')");y0=g.evaluate('scrollY')
+    assert top()==0 and more();m=drag('#compose .to',-50,30);assert 40<=top()<=60 and m and all(m),(top(),m)
+    t=top();drag('#compose .to',-60);g.wait_for_timeout(1500);assert top()>t+65,(t,top());
+    for _ in range(8):drag('#compose .to',-120)
+    g.wait_for_timeout(1500);assert g.evaluate("(q=>q.scrollTop+q.clientHeight>=q.scrollHeight-1)(document.querySelector('#compose .to'))") and not more();shot('c17end')
+    for sel in('#compose .to','#compose .tools','#compose header','#txt'):
+        for d in(-60,40):m=drag(sel,d,30);assert m and all(m),(sel,d,m)
+    g.wait_for_timeout(300);assert g.locator('#compose[open]').count() and g.evaluate('scrollY')==y0
+    # 長い文を書いたときは、入力欄の中は今までどおり動かせる
+    g.fill('#txt','長い文\n'*40);g.evaluate("document.querySelector('#txt').scrollTop=200");m=drag('#txt',-40);assert not any(m),m;g.fill('#txt','@hana ');g.click('#compose .x');wait();reply(48);KB(367);X=box('#compose .box');assert X['y']+X['height']<=367,X;shot('c16cw');g.click('#compose .x');wait()
     KB(793);g.click('.toot');wait();assert not g.is_visible('#compose .to') and g.evaluate("document.querySelector('#compose').style.getPropertyValue('--to')")=='0px'
     assert g.evaluate('document.documentElement.scrollWidth')==393
     print('errs',errs);b.close()

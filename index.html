@@ -174,6 +174,8 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #compose textarea{display:block;width:100%;min-height:116px;border:0;background:none;resize:none;field-sizing:content;max-height:max(116px,min(45dvh,calc(var(--vv,100dvh) - 325px - var(--to,0px))));font-size:17px;padding:12px 0 6px 14px}
 /* 返信する元のトゥート。長いときはこの中だけ動かす（--to は今の高さ） */
 #compose .to{max-height:max(72px,min(40dvh,calc(var(--vv,100dvh) - 389px)));line-height:1.5;overflow:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+/* まだ下に続きがあるときは、下の端をぼかして知らせる */
+#compose .to.cont::after{content:"";display:block;position:sticky;bottom:-10px;height:30px;margin-top:-30px;background:linear-gradient(#0000,var(--panel));pointer-events:none}
 #compose .to .hd{align-items:center;margin-bottom:6px}#compose .to .av{width:28px;height:28px;flex:none}#compose .to a{pointer-events:none}
 #compose .to .im{display:flex;gap:6px;margin-top:6px}#compose .to .im img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:var(--soft)}#compose .to .c{color:var(--sub);margin-top:6px}
 #compose .tools{display:flex;align-items:center;padding:2px 14px 2px 4px;background:#363c4a}
@@ -677,6 +679,19 @@ function quote(s){const a=s.account,ms=s.media_attachments||[],u=m=>m.type==='im
   if(ms.length)body.append(!s.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像'}))):h('div',{class:'c'},`${ms.every(m=>m.type==='image')?'画像':'メディア'} ${ms.length}件${s.sensitive?'（閲覧注意）':''}`));
   return[h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct))),cw,body].filter(Boolean)}
 new ResizeObserver(()=>{const o=$('#compose .to').offsetHeight;$('#compose').style.setProperty('--to',(o&&o+12)+'px')}).observe($('#compose .to'));
+// iPhoneでは枠の中が指で動かず、後ろのタイムラインが動いてしまうので、指の動きに合わせて自分で動かす（離したあとの勢いも付ける）
+{const q=$('#compose .to');let y=null,at=0,v=0,run=0;const mark=()=>q.classList.toggle('cont',q.scrollTop+q.clientHeight<q.scrollHeight-4);
+  q.addEventListener('scroll',mark,{passive:true});q.addEventListener('click',mark);new ResizeObserver(mark).observe(q);
+  q.addEventListener('touchstart',e=>{cancelAnimationFrame(run);v=0;y=e.touches.length>1?null:e.touches[0].clientY;at=e.timeStamp},{passive:true});
+  q.addEventListener('touchmove',e=>{if(y===null||!e.cancelable||e.touches.length>1){y=null;return}e.preventDefault();const n=e.touches[0].clientY,d=y-n,t=Math.max(1,e.timeStamp-at);q.scrollTop+=d;v=v*.3+d/t*.7;y=n;at=e.timeStamp},{passive:false});
+  q.addEventListener('touchend',e=>{if(y===null)return;y=null;if(e.timeStamp-at>80)return;let last=performance.now(),pos=q.scrollTop;const go=now=>{const t=Math.min(40,now-last);last=now;pos=Math.max(0,Math.min(q.scrollHeight-q.clientHeight,pos+v*t));q.scrollTop=pos;v*=Math.exp(-t/325);if(Math.abs(v)>.02)run=requestAnimationFrame(go)};run=requestAnimationFrame(go)});
+  q.addEventListener('touchcancel',()=>{y=null})}
+// メニューや投稿画面を開いている間は、その中に動かせる所がなければ指の動きを止め、後ろのタイムラインを動かさない（画像の画面は pullClose）
+{let x=0,y=0;document.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchmove',e=>{const d=opened.at(-1)?.[0];if(!d||d.id==='view'||e.defaultPrevented||!e.cancelable||e.touches.length>1||(window.visualViewport?.scale||1)>1.01)return;
+    const dx=e.touches[0].clientX-x,dy=e.touches[0].clientY-y;if(Math.abs(dx)>Math.abs(dy)&&e.target.closest('input'))return;
+    for(let n=e.target;n&&n.nodeType===1;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY)&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return;if(n===d)break}
+    e.preventDefault()},{passive:false})}
 function compose(to){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false};key=null;const draft=!to&&store.get(own('draft'));
   const t=$('#txt');const who=to?[to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>'@'+a.acct):[];t.value=to?[...new Set(who)].map(x=>x+' ').join(''):draft||'';
   $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:`https://${S.host}/settings/profile`,target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;$('#compose .to').replaceChildren(...(to?quote(to):[]));
