@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     # 返信: 元のトゥートが入力欄の上に見える。キーボードが出ていても、元のトゥートから投稿ボタンまで見える
     g.click('#compose .x');wait();KB=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'height',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('resize'))}",v),wait())
     def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click();wait();return g.inner_text('#compose .to')
-    x=reply(50);assert 'これ使えませんか？' in x and '@hana' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
+    x=reply(50);assert 'これ使えませんか？' in x and 'はな' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
     def fits(vv):
         KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and X['y']+X['height']<=vv and N['y']>=box('#txt')['y']+box('#txt')['height'] and N['x']+N['width']<=X['x']+X['width'] and box('#txt')['height']>=100,(vv,H,Q,X,N)
     fits(510);g.fill('#txt','@hana '+'長い文\n'*40);fits(510);g.fill('#txt','@hana はい');g.click('#send');wait();assert sent.pop()['in_reply_to_id']=='50'
@@ -86,7 +86,9 @@ with sync_playwright() as pw:
     KB(793);N=box('#send');X=box('#compose .box');assert N['y']>=X['y']+X['height'] and g.is_visible('#as');g.click('#compose .x');wait()
     # 新しい投稿でも、長い文のまま投稿ボタンが見える
     g.click('.toot');g.fill('#txt','長い文\n'*40);KB(367);N,X=box('#send'),box('#compose .box');assert N['y']+N['height']<=367 and X['y']+X['height']<=367 and g.is_visible('#as'),(N,X);shot('c14newkb');g.evaluate("(b=>{b.dataset.t=b.innerHTML;b.innerHTML='<span class=spinner></span>投稿中…'})(document.querySelector('#send'))");assert box('#send')['x']+box('#send')['width']<=X['x']+X['width'] and g.evaluate("(t=>t.scrollWidth<=t.clientWidth)(document.querySelector('#compose .tools'))");shot('c18busy');g.evaluate("(b=>{b.innerHTML=b.dataset.t})(document.querySelector('#send'))");g.fill('#txt','');g.click('#compose .x');wait()
-    reply(49);fits(367);assert box('#compose .to')['height']>=120,box('#compose .to');shot('c15long')
+    reply(49);fits(367);assert box('#compose .to')['height']>=120,box('#compose .to')
+    # 名前と本文は同じ行から始まり、一度に6行以上見える
+    k=g.evaluate("(()=>{const q=document.querySelector('#compose .to'),b=q.querySelector('b').getClientRects()[0],R=document.createRange();R.selectNodeContents(q.querySelector('.tx p'));const l=[...new Set([...R.getClientRects()].map(r=>Math.round(r.bottom)))],e=q.getBoundingClientRect().bottom;return[Math.abs(b.bottom-l[0])<3,l.filter(y=>y<=e).length,getComputedStyle(q).fontSize]})()");assert k[0] and k[1]>=6 and k[2]=='14px',k;shot('c15long')
     # 元のトゥートは指で動かせて、最後まで読める。どこを動かしても後ろは動かない（動かせる所がなければ指の動きを止める）
     cdp=c.new_cdp_session(g);g.evaluate("window.mv=[];addEventListener('touchmove',e=>mv.push(e.defaultPrevented))")
     def drag(sel,d,ms=16):

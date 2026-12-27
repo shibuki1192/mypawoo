@@ -173,10 +173,12 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #compose .w{display:grid;grid-template-columns:1fr 48px;padding:0 2px 6px 0}
 #compose textarea{display:block;width:100%;min-height:116px;border:0;background:none;resize:none;field-sizing:content;max-height:max(116px,min(45dvh,calc(var(--vv,100dvh) - 325px - var(--to,0px))));font-size:17px;padding:12px 0 6px 14px}
 /* 返信する元のトゥート。長いときはこの中だけ動かす（--to は今の高さ） */
-#compose .to{max-height:max(72px,min(40dvh,calc(var(--vv,100dvh) - 389px)));line-height:1.5;overflow:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+#compose .to{max-height:max(72px,min(40dvh,calc(var(--vv,100dvh) - 389px)));line-height:1.25;overflow:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px}
 /* まだ下に続きがあるときは、下の端をぼかして知らせる */
-#compose .to.cont::after{content:"";display:block;position:sticky;bottom:-10px;height:30px;margin-top:-30px;background:linear-gradient(#0000,var(--panel));pointer-events:none}
-#compose .to .hd{align-items:center;margin-bottom:6px}#compose .to .av{width:28px;height:28px;flex:none}#compose .to a{pointer-events:none}
+#compose .to.cont::after{content:"";display:block;position:sticky;bottom:-10px;height:24px;margin-top:-24px;background:linear-gradient(#0000,var(--panel));pointer-events:none}
+/* 一度に多く読めるように、小さなアイコン、名前、本文を同じ行に続ける */
+#compose .to :is(.hd,.who,.tx,.tx>p:first-child),#compose .to .hd~div:not([hidden]){display:inline;white-space:normal;overflow:visible;line-height:inherit}#compose .to .av{display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:5px}
+#compose .to .tx p{margin-bottom:.4em}#compose .to .tx>p:first-child+*{margin-top:.4em}#compose .to .tx>p:last-child{margin-bottom:0}#compose .to .emo{height:1.2em;vertical-align:-.25em}#compose .to .cw{margin-top:5px}#compose .to a{pointer-events:none}
 #compose .to .im{display:flex;gap:6px;margin-top:6px}#compose .to .im img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:var(--soft)}#compose .to .c{color:var(--sub);margin-top:6px}
 #compose .tools{display:flex;align-items:center;padding:2px 14px 2px 4px;background:#363c4a}
 .tb{position:relative;flex:none;width:46px;height:44px;display:grid;place-items:center;color:#a9b3cb;font-size:15px;font-weight:600;border-radius:12px;transition:opacity .15s}.tb i{font-style:normal}.tb svg{width:23px;height:23px}
@@ -234,7 +236,7 @@ html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 
 html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex;flex-wrap:wrap;align-content:space-between}html.kb #cnt{width:100%;padding-right:12px;text-align:right;color:var(--sub);font-size:14px;line-height:20px}html.kb #cnt.over{color:var(--red)}
 html.kb #compose .tools{padding-right:4px}html.kb #send{margin-left:auto;min-width:96px;padding:0 12px;white-space:nowrap}
 html.kb #compose textarea{min-height:var(--min);max-height:max(var(--min),calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(var(--min),calc(var(--rest) - 64px))}
-html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - var(--min) - 12px))}html.kb #compose .to .av{width:20px;height:20px;border-radius:3px}html.kb #compose .to .hd{margin-bottom:3px}html.kb #compose:has(.to:not([hidden])) #as{display:none}
+html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - var(--min) - 12px))}html.kb #compose:has(.to:not([hidden])) #as{display:none}
 @media(prefers-reduced-transparency:reduce){#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 #pop{position:fixed;inset:calc(env(safe-area-inset-top) + 8px) 8px auto;margin:0 auto;width:auto;max-width:480px;border:0;padding:0;border-radius:22px;color:var(--ink);background:var(--soft);box-shadow:0 8px 28px #0009;touch-action:none}
 #pop:popover-open{animation:popin .25s ease-out}@keyframes popin{from{transform:translateY(-120%)}}@media(prefers-reduced-motion:reduce){#pop:popover-open{animation:none}}
@@ -678,7 +680,7 @@ function quote(s){const a=s.account,ms=s.media_attachments||[],u=m=>m.type==='im
   const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),(s.poll?.options||[]).map(o=>h('div',{class:'c'},'○ ',emojify(o.title,s.poll.emojis||s.emojis))));
   const cw=s.spoiler_text&&h('button',{type:'button',class:'cw','aria-expanded':'false',onpointerdown:e=>e.preventDefault(),onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis));body.hidden=!!cw;
   if(ms.length)body.append(!s.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像'}))):h('div',{class:'c'},`${ms.every(m=>m.type==='image')?'画像':'メディア'} ${ms.length}件${s.sensitive?'（閲覧注意）':''}`));
-  return[h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct))),cw,body].filter(Boolean)}
+  return[h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)))),cw,body].filter(Boolean)}
 new ResizeObserver(()=>{const o=$('#compose .to').offsetHeight;$('#compose').style.setProperty('--to',(o&&o+12)+'px')}).observe($('#compose .to'));
 // iPhoneでは枠の中が指で動かず、後ろのタイムラインが動いてしまうので、指の動きに合わせて自分で動かす（離したあとの勢いも付ける）
 {const q=$('#compose .to');let y=null,at=0,v=0,run=0;const mark=()=>q.classList.toggle('cont',q.scrollTop+q.clientHeight<q.scrollHeight-4);
