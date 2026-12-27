@@ -86,6 +86,7 @@ svg.i.f{fill:currentColor;stroke:none;fill-rule:evenodd}
 .tm{flex:none}
 .tx{overflow-wrap:anywhere;margin-top:1px}
 .tx p{margin:0 0 .6em}.tx p:last-child{margin:0}
+.at{color:var(--link)}
 .emo{height:1.35em;width:auto;vertical-align:-.3em}
 .cw{display:block;width:100%;min-height:29px;margin:2px 0 4px;padding:4px 10px;border-radius:4px;background:var(--cover);color:#363c4a;text-align:center;overflow-wrap:anywhere}
 .pill{border:1px solid var(--line);background:var(--bg);border-radius:18px;padding:0 14px;min-height:36px;font-size:14px;font-weight:600}
@@ -254,9 +255,9 @@ function rich(html,emojis,st){const doc=new DOMParser().parseFromString(html||''
     if(t==='br')return[h('br')];if(t==='p'||t==='blockquote'||t==='ul'||t==='ol'||t==='li'||t==='pre'||t==='code'||t==='strong'||t==='em')return[h(t,{},walk(c))];
     if(t==='span'&&c.classList.contains('invisible'))return[];
     if(t==='span'&&c.classList.contains('ellipsis'))return[...walk(c),'…'];
-    if(t==='a'){const u=safeUrl(c.getAttribute('href'));if(!u)return walk(c);const a=h('a',{href:u,target:'_blank',rel:'noopener noreferrer nofollow'},walk(c));
-      const m=st?.mentions?.find(m=>m.url===u);const label=c.textContent.trim();const isTag=/^[#＃]/.test(label)&&st?.tags?.some(x=>x.name.toLowerCase()===label.slice(1).toLowerCase());
-      if(m)a.addEventListener('click',e=>{e.preventDefault();profile(m.id)});else if(isTag)a.addEventListener('click',e=>{e.preventDefault();tagPage(label.slice(1))});return[a]}
+    if(t==='a'){const u=safeUrl(c.getAttribute('href'));if(!u)return walk(c);if(st?.mentions?.some(m=>m.url===u))return[h('span',{class:'at'},walk(c))];const a=h('a',{href:u,target:'_blank',rel:'noopener noreferrer nofollow'},walk(c));
+      const label=c.textContent.trim();const isTag=/^[#＃]/.test(label)&&st?.tags?.some(x=>x.name.toLowerCase()===label.slice(1).toLowerCase());
+      if(isTag)a.addEventListener('click',e=>{e.preventDefault();tagPage(label.slice(1))});return[a]}
     return walk(c)});return walk(doc.body)}
 const nameOf=a=>emojify(a.display_name||a.username,a.emojis);
 const avatar=a=>h('img',{class:'av',src:safeUrl(a.avatar_static||a.avatar),alt:'',loading:'lazy'});
@@ -283,7 +284,7 @@ function card(w,focus){const s=w.reblog||w,a=s.account;const mine=a.id===me.id;
   let cw=null;if(s.spoiler_text){body.hidden=true;cw=h('button',{class:'cw','aria-expanded':'false',onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis))}
   const toggle=(on,off,flag,cls,ic,label,count,dis)=>h('button',{class:cls,'aria-pressed':String(!!s[flag]),'aria-label':label,disabled:dis,onclick:e=>guard(async()=>{const was=!!s[flag];const{d}=await api(`/api/v1/statuses/${s.id}/${was?off:on}`,{method:'POST'});
       const n=d.reblog||d;n[flag]=!was;const opened=!body.hidden;const fresh=card(w.reblog?{...w,reblog:n}:n,focus);if(s.spoiler_text&&opened)fresh.querySelector('.cw').click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);fresh.querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic),count?String(count):'');
-  const who=h('button',{class:'who',onclick:()=>profile(a.id)},h('b',{},nameOf(a)),h('span',{},'@'+a.acct));
+  const who=h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct));
   const face=h('button',{style:'align-self:start','aria-label':a.acct+'のプロフィール',onclick:()=>profile(a.id)},avatar(a));
   const act=h('div',{class:'act'},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),!focus&&s.replies_count?String(s.replies_count):''),
     s.visibility==='direct'||(s.visibility==='private'&&!mine)?h('button',{disabled:true,'aria-label':'ブーストできません'},icon('lock')):toggle('reblog','unreblog','reblogged','bt','boost','ブースト',!focus&&s.reblogs_count),
