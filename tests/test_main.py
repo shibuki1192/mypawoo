@@ -86,18 +86,23 @@ with sync_playwright() as pw:
         for i in range(1,11):T('touchMove',x+d*i/10);g.wait_for_timeout(16)
         T('touchEnd');g.wait_for_timeout(700)
     swipe(-250);assert num()=='3 / 3',num();shot('17swipe');swipe(250);swipe(250);assert num()=='1 / 3',num();g.keyboard.press('ArrowRight');g.wait_for_timeout(700);assert num()=='2 / 3',num()
-    # 下に引くと閉じる。少しだけ、または上なら閉じない
-    def pull(d,ms=16,x=195,dx=0):
-        P=lambda t,k=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if k is None else [dict(x=x+dx*k,y=400+d*k)]))
+    g.click('#view button');g.wait_for_timeout(200)
+    # 上下と、隣に画像がない向きに引くと閉じる。少しだけなら閉じない。後ろは動かない
+    def pull(dx,dy,ms=16,name=None):
+        P=lambda t,k=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if k is None else [dict(x=195-dx/2+dx*k,y=400+dy*k)]))
         P('touchStart',0)
         for i in range(1,11):P('touchMove',i/10);g.wait_for_timeout(ms)
-        if d==200 and dx==30:shot('18pull')
+        if name:shot(name)
         P('touchEnd');g.wait_for_timeout(400)
-    is_open=lambda:g.locator('#view[open]').count()==1;y0=g.evaluate('scrollY')
-    pull(60,40);assert is_open() and num()=='2 / 3' and g.evaluate("document.querySelector('#view .strip').style.transform")=='';pull(-200);assert is_open()
-    pull(200,dx=30);assert not is_open() and g.evaluate('scrollY')==y0 and g.locator('#me').is_visible() and not g.locator('.focus').count()
-    g.locator('.st[data-id="92"] .md button').first.click();g.wait_for_timeout(300);assert num()=='1 / 3' and g.evaluate("getComputedStyle(document.querySelector('#view')).backgroundColor")=='rgb(0, 0, 0)'
-    g.click('#view button');g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
+    is_open=lambda:g.locator('#view[open]').count()==1
+    def view(i,n=92):g.locator(f'.st[data-id="{n}"] .md button').nth(i).click();g.wait_for_timeout(300);return g.evaluate('scrollY')
+    for i,dx,dy,name in((1,30,200,'18pull'),(1,30,-200,'19up'),(0,200,20,None),(2,-200,20,'20last'),(0,0,-200,None),(2,0,200,None)):
+        y0=view(i);assert num()==f'{i+1} / 3' and y0>100;assert g.evaluate("getComputedStyle(document.querySelector('#view')).backgroundColor")=='rgb(0, 0, 0)'
+        pull(dx*.3,dy*.3,40);assert is_open() and num()==f'{i+1} / 3' and g.evaluate("document.querySelector('#view .strip').style.transform")=='',(i,dx,dy)
+        pull(dx,dy,name=name);assert not is_open() and g.evaluate('scrollY')==y0 and g.locator('#me').is_visible() and not g.locator('.focus').count(),(i,dx,dy,g.evaluate('scrollY'),y0)
+    y0=view(0);pull(-250,0);assert is_open() and num()=='2 / 3';pull(-250,0);assert num()=='3 / 3';pull(250,0);assert is_open() and num()=='2 / 3' and g.evaluate('scrollY')==y0;g.click('#view button');g.wait_for_timeout(200)
+    for dx in(200,-200):view(0,100);pull(dx,0);assert not is_open(),dx
+    assert not g.locator('dialog[open]').count()
     g.locator('.st[data-id="200"] [aria-label=その他]').click();g.click('text=投稿を削除');g.click('text=削除する');g.wait_for_selector('.st[data-id="200"]',state='detached')
     g.click('#menuB');g.click('#menu button:text("検索")');g.wait_for_selector('#q');g.fill('#q','雨');g.press('#q','Enter');g.wait_for_selector('.tag');shot('9search');g.click('.tag');g.wait_for_timeout(300);assert g.inner_text('#top h1')=='#雨'
     g.click('[data-t=home]');g.wait_for_timeout(300);g.locator('.st .tm').first.click();g.wait_for_selector('.focus');g.click('[data-t=local]');g.wait_for_timeout(400);g.locator('main section:not([hidden]) .st .tm').first.click();g.wait_for_selector('.focus');g.click('#done');g.wait_for_timeout(300);assert g.locator('#me').is_visible() and g.get_attribute('[data-t=local]','aria-current')=='page'
