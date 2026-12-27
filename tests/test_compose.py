@@ -8,13 +8,16 @@ ROOT=Path(__file__).resolve().parent.parent;OUT=Path(tempfile.gettempdir())/'fum
 html=(ROOT/'index.html').read_text()
 A=dict(id='1',acct='watashi',username='watashi',display_name='わたし',avatar='https://pawoo.net/i.svg',emojis=[])
 SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4" fill="#e58"/><circle cx="2" cy="2" r="1" fill="#fff"/></svg>'
-sent=[];gone=[];books=[]
+sent=[];gone=[];books=[];HANA=dict(id='2',acct='hana',username='hana',display_name='はな',avatar='https://pawoo.net/i.svg',emojis=[]);IMG=dict(id='5',type='image',url='https://pawoo.net/i.svg',preview_url='https://pawoo.net/i.svg',description='絵')
+def toot(i,text,**k):return dict(dict(id=str(i),account=HANA,content=text,created_at='2026-12-26T10:00:00Z',emojis=[],mentions=[],tags=[],media_attachments=[],visibility='public',spoiler_text='',sensitive=False,favourites_count=0,reblogs_count=0,replies_count=0),**k)
+HOME=[toot(50,'<p>これ使えませんか？</p>'),toot(49,'<p>'+'長い本文です。'*60+'おわり</p>',media_attachments=[IMG,IMG]),toot(48,'<p>かくれた本文</p>',spoiler_text='ネタバレ',sensitive=True,media_attachments=[IMG])]
 def handle(r):
     q=r.request;p=urlparse(q.url).path;H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}
     if q.method=='OPTIONS':return r.fulfill(status=200,headers=H)
     def j(d):r.fulfill(headers=H,content_type='application/json',body=json.dumps(d))
     if p=='/i.svg':return r.fulfill(content_type='image/svg+xml',body=SVG)
     if p=='/api/v1/custom_emojis':return j([dict(shortcode=n,url='https://pawoo.net/i.svg',static_url='https://pawoo.net/i.svg',visible_in_picker=n!='hidden') for n in ['neko','inu','hidden']+['e%d'%i for i in range(60)]])
+    if p=='/api/v1/timelines/home':return j(HOME)
     if p=='/api/v2/media':return j(dict(id='m1'))
     if p=='/api/v1/statuses':
         b=json.loads(q.post_data);sent.append(b)
@@ -60,5 +63,15 @@ with sync_playwright() as pw:
     # キーボードが出て高さが減っても、長い文のまま投稿ボタンが見える
     g.evaluate("Object.defineProperty(visualViewport,'height',{value:510,configurable:true});visualViewport.dispatchEvent(new Event('resize'))");g.fill('#txt','長い文\n'*40);wait();N=box('#send');assert N['y']+N['height']<=510,N;shot('c8kb')
     N=box('#toast');assert not N or N['y']+N['height']<=510,N
+    # 返信: 元のトゥートが入力欄の上に見える。キーボードが出ていても、元のトゥートから投稿ボタンまで見える
+    g.click('#compose .x');wait();KB=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'height',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('resize'))}",v),wait())
+    def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click();wait();return g.inner_text('#compose .to')
+    x=reply(50);assert 'これ使えませんか？' in x and '@hana' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
+    def fits(vv):
+        KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and N['y']+N['height']<=vv,(vv,H,Q,X,N)
+    fits(510);g.fill('#txt','@hana '+'長い文\n'*40);fits(510);g.fill('#txt','@hana はい');g.click('#send');wait();assert sent.pop()['in_reply_to_id']=='50'
+    reply(49);assert g.locator('#compose .to .im img').count()==2;shot('c10long');fits(510);shot('c11longkb');assert g.evaluate("(()=>{const q=document.querySelector('#compose .to');q.scrollTop=9999;return q.scrollTop>0})()");g.click('#compose .x');wait()
+    x=reply(48);assert 'かくれた' not in x and 'ネタバレ' in x and not g.locator('#compose .to .im').count();KB(510);shot('c12cw');N=box('#send');assert N['y']+N['height']<=510,N;g.click('#compose .to .cw');assert 'かくれた本文' in g.inner_text('#compose .to') and '閲覧注意' in g.inner_text('#compose .to');g.click('#compose .x');wait()
+    KB(852);g.click('.toot');wait();assert not g.is_visible('#compose .to') and g.evaluate("document.querySelector('#compose').style.getPropertyValue('--to')")=='0px'
     assert g.evaluate('document.documentElement.scrollWidth')==393
     print('errs',errs);b.close()

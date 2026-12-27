@@ -171,8 +171,12 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #compose .b{padding:6px 16px calc(16px + var(--kb,0px));display:grid;gap:12px}/* --kb はキーボードの高さ。隠れた所まで動かせるように空ける */
 #compose .box{border-radius:14px;overflow:hidden;background:var(--soft)}
 #compose .w{display:grid;grid-template-columns:1fr 48px;padding:0 2px 6px 0}
-#compose textarea{display:block;width:100%;min-height:116px;border:0;background:none;resize:none;field-sizing:content;max-height:max(116px,min(45dvh,calc(var(--vv,100dvh) - 325px)));font-size:17px;padding:12px 0 6px 14px}
-#compose .to{color:var(--sub);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#compose textarea{display:block;width:100%;min-height:116px;border:0;background:none;resize:none;field-sizing:content;max-height:max(116px,min(45dvh,calc(var(--vv,100dvh) - 325px - var(--to,0px))));font-size:17px;padding:12px 0 6px 14px}
+/* 返信する元のトゥート。長いときはこの中だけ動かす。キーボードが出ても入力欄と投稿ボタンが見える高さにする（--to は今の高さ） */
+#compose .to{--less:389px;max-height:max(72px,min(40dvh,calc(var(--vv,100dvh) - var(--less))));overflow:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+#compose:has(#cwt:not([hidden])) .to{--less:449px}
+#compose .to .hd{align-items:center;margin-bottom:6px}#compose .to .av{width:28px;height:28px;flex:none}#compose .to a{pointer-events:none}
+#compose .to .im{display:flex;gap:6px;margin-top:6px}#compose .to .im img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:var(--soft)}#compose .to .c{color:var(--sub);margin-top:6px}
 #compose .tools{display:flex;align-items:center;padding:2px 14px 2px 4px;background:#363c4a}
 .tb{position:relative;flex:none;width:46px;height:44px;display:grid;place-items:center;color:#a9b3cb;font-size:15px;font-weight:600;border-radius:12px;transition:opacity .15s}.tb i{font-style:normal}.tb svg{width:23px;height:23px}
 .tb[aria-pressed=true]{color:var(--link)}.tb:active,.tb:has(select:active){opacity:.45}.tb:has(:disabled){opacity:.4}
@@ -259,7 +263,7 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
   <header><button type="button" class="x" aria-label="キャンセル" data-close></button><h2></h2></header>
   <div class="b">
     <div id="as"></div>
-    <div class="to" hidden></div>
+    <div class="to" role="group" aria-label="返信する元のトゥート" hidden></div>
     <input class="field" id="cwt" placeholder="注意書き（本文は隠れます）" aria-label="注意書き" hidden>
     <div class="box">
       <div class="w"><textarea id="txt" placeholder="今なにしてる？" aria-label="本文"></textarea>
@@ -659,10 +663,17 @@ function booked(){const box=h('div',{},h('div',{class:'note'},spinner()));sheet(
   const load=async()=>{try{const{d}=await api('/api/v1/scheduled_statuses?limit=40');d.sort((a,b)=>a.scheduled_at<b.scheduled_at?-1:1);
     box.replaceChildren(...(d.length?d.map(x=>{const n=x.media_attachments?.length;return h('div',{class:'res'},h('div',{},h('b',{},when(x.scheduled_at)),h('p',{},x.params?.text||''),n>0&&h('span',{},`画像${n}枚`)),h('button',{type:'button','aria-label':'予約を取り消す',onclick:async e=>{const b=e.currentTarget;if(await ask('この予約を取り消しますか？','予約を取り消す','書いた内容は消えます。'))guard(async()=>{await api('/api/v1/scheduled_statuses/'+x.id,{method:'DELETE'});toast('予約を取り消しました');await load()},b)}},icon('trash')))}):[h('div',{class:'note'},'予約した投稿はありません。')]))}catch(e){box.replaceChildren(h('div',{class:'note'},e.message))}};load()}
 const composeMenu=e=>showMenu(e.currentTarget,'',[[item('予約した投稿','clock',booked)],[$('#txt').value&&item('本文を消す','trash',async()=>{if(await ask('本文を消しますか？','本文を消す')){$('#txt').value='';$('#txt').dispatchEvent(new Event('input',{bubbles:true}))}},true)]]);
+// 返信する元のトゥートを入力欄の上に出す。注意書きつきの本文と閲覧注意の画像は隠しておく
+function quote(s){const a=s.account,ms=s.media_attachments||[],u=m=>m.type==='image'&&(safeUrl(m.preview_url)||safeUrl(m.url));
+  const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),(s.poll?.options||[]).map(o=>h('div',{class:'c'},'○ ',emojify(o.title,s.poll.emojis||s.emojis))));
+  const cw=s.spoiler_text&&h('button',{type:'button',class:'cw','aria-expanded':'false',onpointerdown:e=>e.preventDefault(),onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis));body.hidden=!!cw;
+  if(ms.length)body.append(!s.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像'}))):h('div',{class:'c'},`${ms.every(m=>m.type==='image')?'画像':'メディア'} ${ms.length}件${s.sensitive?'（閲覧注意）':''}`));
+  return[h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct))),cw,body].filter(Boolean)}
+new ResizeObserver(()=>{const o=$('#compose .to').offsetHeight;$('#compose').style.setProperty('--to',(o&&o+12)+'px')}).observe($('#compose .to'));
 function compose(to){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false};key=null;const draft=!to&&store.get(own('draft'));
   const t=$('#txt');const who=to?[to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>'@'+a.acct):[];t.value=to?[...new Set(who)].map(x=>x+' ').join(''):draft||'';
-  $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:`https://${S.host}/settings/profile`,target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;if(to)$('#compose .to').textContent=`返信先: @${to.account.acct}`;
-  $('#cwt').value=to?.spoiler_text||'';setCw(!!to?.spoiler_text);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=to?'返信':'新規投稿';$('#compose').scrollTop=0;$('#sens').checked=false;
+  $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:`https://${S.host}/settings/profile`,target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;$('#compose .to').replaceChildren(...(to?quote(to):[]));
+  $('#cwt').value=to?.spoiler_text||'';setCw(!!to?.spoiler_text);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=to?'返信':'新規投稿';$('#compose').scrollTop=$('#compose .to').scrollTop=0;$('#sens').checked=false;
   const order=['public','unlisted','private','direct'];$('#vis').value=order[Math.max(order.indexOf(S.vis),to?order.indexOf(to.visibility):0,0)];
   $('#lang').value='ja';setPoll(null);setAt(false);drawFiles();open($('#compose'));t.focus();t.setSelectionRange(t.value.length,t.value.length)}
 $('#txt').addEventListener('input',()=>{key=null;if(!C.to)store.set(own('draft'),$('#txt').value);count()});
@@ -688,7 +699,9 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
 
 $('#compose .x').append(icon('x'));$('#sheet .x').append(icon('x'));$('#file').after(icon('clip'));$('#pollb').append(icon('vote'));$('#emob').append(icon('smile'));$('#atb').append(icon('clock'));$('#lang').append(...Object.entries(LANG).map(([k,l])=>h('option',{value:k},l)));for(const i of['#host','#code','#cwt'])clearable($(i));
 // キーボードが出ている間は、残った高さに合わせて入力欄の伸びを抑え、投稿ボタンが隠れないようにする
-if(window.visualViewport){const fit=()=>{const v=visualViewport,r=document.documentElement.style;r.setProperty('--vv',v.height+'px');r.setProperty('--kb',Math.max(0,innerHeight-v.height)+'px')};visualViewport.addEventListener('resize',fit);fit()}
+if(window.visualViewport){const fit=()=>{const v=visualViewport,r=document.documentElement.style;r.setProperty('--vv',v.height+'px');r.setProperty('--kb',Math.max(0,innerHeight-v.height)+'px');
+  // 返信でせまいときは、自分のアイコンの行を上に送って、元のトゥートから投稿ボタンまでを見せる
+  if(C.to&&opened.at(-1)?.[0]===$('#compose')&&document.activeElement===$('#txt'))$('#compose').scrollTop=$('#as').offsetHeight+12};visualViewport.addEventListener('resize',fit);fit()}
 // 投稿画面は上の部分を下に引いて閉じられる
 {const c=$('#compose'),hd=$('#compose header');let y=null,d=0;const back=()=>{c.style.transition='transform .2s';c.style.transform=''};
   hd.addEventListener('touchstart',e=>{y=e.touches.length>1?null:e.touches[0].clientY;d=0},{passive:true});
