@@ -440,6 +440,11 @@ function media(s){const list=s.media_attachments;if(!list.length)return null;con
   if(s.sensitive||s.spoiler_text){box.className='md hide';box.append(h('button',{onclick:show},'NSFW画像を表示'))}else show();return box}
 function preview(s){const c=s.card,u=c&&safeUrl(c.url);if(!u||!c.title||s.media_attachments.length||s.spoiler_text)return null;const im=!s.sensitive&&safeUrl(c.image);let host='';try{host=new URL(u).host}catch{}
   return h('a',{class:'pv',href:u,target:'_blank',rel:'noopener noreferrer'},im&&h('img',{src:im,alt:'',loading:'lazy'}),h('div',{},h('b',{},c.title),h('span',{},c.provider_name||host)))}
+// 自分のサーバーがプレビューを作れなかった公開の投稿は、投稿元のサーバーに聞く（ログイン情報は送らない）
+async function askCard(s){const m=/^https:\/\/([^/]+)\/users\/[^/]+\/statuses\/(\d+)$/.exec(s.uri||'');
+  if(s.card||!m||m[1]===S?.host||!['public','unlisted'].includes(s.visibility)||s.media_attachments.length||s.spoiler_text)return;
+  if(![...new DOMParser().parseFromString(s.content,'text/html').links].some(a=>!/mention|hashtag/.test(a.className)&&a.rel!=='tag'))return;
+  try{s.card=(await call(m[1],'/api/v1/statuses/'+m[2],{wait:8000})).d?.card||null}catch{}}
 // 画像の拡大。同じトゥートの画像を横に並べ、スワイプ（パソコンでは左右キー）で切り替える
 function zoom(list,m){const v=$('#view'),ims=list.map(x=>({x,u:x.type==='image'&&(safeUrl(x.url||x.remote_url)||safeUrl(x.preview_url)),alt:x.description||''})).filter(x=>x.u),i=ims.findIndex(o=>o.x===m),n=ims.length;
   const num=n>1&&h('div',{class:'num'},`${i+1} / ${n}`);
@@ -481,7 +486,7 @@ function card(w,focus,nt,pin){const s=w.reblog||w,a=s.account;const mine=a.id===
   const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),poll(s.poll,s.emojis));const md=media(s);
   let cw=null;if(s.spoiler_text){body.hidden=true;cw=h('button',{class:'cw','aria-expanded':'false',onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis))}
   const toggle=(on,off,flag,cls,ic,label,count,dis)=>h('button',{class:cls,'aria-pressed':String(!!s[flag]),'aria-label':label,disabled:dis,onclick:e=>guard(async()=>{const was=!!s[flag];const{d}=await api(`/api/v1/statuses/${s.id}/${was?off:on}`,{method:'POST'});
-      const n=d.reblog||d;n[flag]=!was;const opened=!body.hidden;const fresh=again(n);if(s.spoiler_text&&opened)fresh.querySelector('.cw').click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);fresh.querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic,!s[flag]),count?String(count):'');
+      const n=d.reblog||d;n[flag]=!was;n.card||=s.card;const opened=!body.hidden;const fresh=again(n);if(s.spoiler_text&&opened)fresh.querySelector('.cw').click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);fresh.querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic,!s[flag]),count?String(count):'');
   const who=h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct));
   const face=h('button',{style:'align-self:start','aria-label':a.acct+'のプロフィール',onclick:()=>profile(a.id)},avatar(a));
   const act=h('div',{class:'act'},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),!focus&&s.replies_count?String(s.replies_count):''),
@@ -671,7 +676,8 @@ function notifyPage(start){const s=S,on=h('input',{type:'checkbox',role:'switch'
 
 function tagPage(name){const l=list(`/api/v1/timelines/tag/${encodeURIComponent(name)}?limit=20`,post('public'),'このタグの投稿はありません。');push({title:'#'+name,el:h('section',{},l.el),reload:keep=>l.reload(keep)})}
 function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,el,reload:async()=>{el.replaceChildren(card(s,true),h('div',{class:'note'},spinner()));
-    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true);el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
+    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true);el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}
+      askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv'))f.append(v)})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
 // 背景画像を決めていない人には、サーバーが missing.png を返す
 const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
 const relate=(id,act,json)=>api(`/api/v1/accounts/${encodeURIComponent(id)}/${act}`,{method:'POST',json}).then(x=>x.d);
