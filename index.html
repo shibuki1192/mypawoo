@@ -184,6 +184,8 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 .tb{position:relative;flex:none;width:46px;height:44px;display:grid;place-items:center;color:#a9b3cb;font-size:15px;font-weight:600;border-radius:12px;transition:opacity .15s}.tb i{font-style:normal}.tb svg{width:23px;height:23px}
 .tb[aria-pressed=true]{color:var(--link)}.tb:active,.tb:has(select:active){opacity:.45}.tb:has(:disabled){opacity:.4}
 .tb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;appearance:none;-webkit-appearance:none}.tb option{color:var(--ink);background:var(--soft)}
+/* 帯のボタンは、せまいときだけ少しちぢめて、キーボードが出ている間も投稿ボタンまで1行に収める */
+#compose .tools .tb{flex:0 1 46px}
 #compose .part{padding:10px 14px;display:grid;gap:8px;border-top:1px solid var(--line)}#compose .part .field{background:var(--bg);border:0}
 #compose #atp{grid-template-columns:auto 1fr;align-items:center;gap:14px}#at{appearance:none;-webkit-appearance:none;display:block;height:44px;font-size:16px}
 .po{display:grid;grid-template-columns:1fr 44px}.po button{display:grid;place-items:center;height:44px;color:var(--sub)}.po svg{width:19px;height:19px}
@@ -191,6 +193,10 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #sheet .b{padding:6px 16px calc(24px + env(safe-area-inset-bottom) + var(--kb,0px))}
 .emos{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));margin-top:12px}.emos button{height:48px;display:grid;place-items:center}.emos img{width:32px;height:32px;object-fit:contain}
 .res{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.res b{font-size:14px;color:var(--link)}.res p{margin:0;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.res span{font-size:13px;color:var(--sub)}.res button{height:44px;display:grid;place-items:center;color:var(--red)}
+/* 下書きの一覧 */
+#sheet .ed{justify-self:end;min-width:44px;height:44px;padding:0 8px;color:var(--link);font-weight:600}#sheet .keep{width:100%;margin-bottom:6px}
+.dr{display:grid;grid-template-columns:1fr;border-bottom:1px solid var(--line)}.dr.on{grid-template-columns:1fr 44px;gap:8px}.dr>button{min-height:64px;padding:10px 0;text-align:left}.dr>.del{display:grid;place-items:center;color:var(--red)}
+.dr p{margin:0;font-size:14px;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.dr .m{display:flex;gap:10px;margin-top:4px;font-size:13px;line-height:18px;color:var(--sub)}.dr .m b{color:var(--link);font-weight:600}.dr .m time{margin-left:auto}
 #compose label{cursor:pointer}
 #sensl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px;border-top:1px solid var(--line)}
 .pop{position:relative;padding:0}.pop select{appearance:none;-webkit-appearance:none;background:none;border:0;outline:0;height:44px;padding:0 36px 0 16px;font-size:16px;color:inherit}.pop option{color:var(--ink);background:var(--soft)}.pop svg{position:absolute;right:12px;width:16px;height:16px;pointer-events:none}
@@ -234,7 +240,7 @@ html.kb :is(#compose,#sheet){--gap:calc(env(safe-area-inset-top) + 10px);inset:c
 html.kb :is(#compose,#sheet) header{padding:4px 12px}html.kb #compose .b{padding-bottom:8px}html.kb #sheet .b{padding-bottom:24px}
 html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 130px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px;--min:74px}
 html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex;flex-wrap:wrap;align-content:space-between}html.kb #cnt{width:100%;padding-right:12px;text-align:right;color:var(--sub);font-size:14px;line-height:20px}html.kb #cnt.over{color:var(--red)}
-html.kb #compose .tools{padding-right:4px}html.kb #send{margin-left:auto;min-width:96px;padding:0 12px;white-space:nowrap}
+html.kb #compose .tools{padding-right:4px}html.kb #compose .tools{padding-left:2px}html.kb #send{margin-left:auto;min-width:88px;padding:0 12px;white-space:nowrap}html.kb #send .busy{display:none}
 html.kb #compose textarea{min-height:var(--min);max-height:max(var(--min),calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(var(--min),calc(var(--rest) - 64px))}
 html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - var(--min) - 12px))}html.kb #compose:has(.to:not([hidden])) #as{display:none}
 @media(prefers-reduced-transparency:reduce){#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
@@ -285,6 +291,7 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
       <div id="pollp" class="part" hidden></div>
       <div id="atp" class="part" hidden><label for="at">投稿する日時</label><input type="datetime-local" class="field" id="at"></div>
       <div class="tools">
+        <button type="button" class="tb" id="drb" aria-label="下書き"></button>
         <label class="tb" id="fileb"><input type="file" id="file" aria-label="画像を追加" accept="image/jpeg,image/png,image/gif,image/webp" multiple></label>
         <button type="button" class="tb" id="pollb" aria-label="アンケート" aria-pressed="false"></button>
         <span class="tb"><i id="visi"></i><select id="vis" aria-label="公開範囲"><option value="public">公開</option><option value="unlisted">未収載</option><option value="private">フォロワー限定</option><option value="direct">指定した相手のみ</option></select></span>
@@ -311,7 +318,7 @@ const $=s=>document.querySelector(s);
 const store={get(k){try{return JSON.parse(localStorage.getItem('potsuri.'+k))}catch{return null}},
   set(k,v){try{localStorage.setItem('potsuri.'+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem('potsuri.'+k)}catch{}}};
-const ICON={clip:'M20 11.500l-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800',vote:'M4 5h16v3.500H4zM4 10.300h10v3.500H4zM4 15.600h13v3.500H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.300l3.500 2',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.800 3 6.200 3 8 0M9 9v.800M15 9v.800',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',down:'M5 9l7 7 7-7',check:'M4 12.500l5.500 5.500L20 7',photo:'M3 4.500h18v15H3zM6 16.500l4-5 3 3.500 2-2 3 3.500zM15.500 8.500h.01',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9h17M3.500 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.500-7.500 2.500 2.500L14 13z',warn:'M12 4L2.500 20h19zM12 10v4.500M12 17.300v.01',updown:'M8 9.500l4-4 4 4M8 14.500l4 4 4-4',link:'M10 14a4.200 4.200 0 0 0 6 0l3.500-3.500a4.200 4.200 0 0 0-6-6L12 6M14 10a4.200 4.200 0 0 0-6 0l-3.500 3.500a4.200 4.200 0 0 0 6 6L12 18',out:'M18 13v6.500H4.500V6H11M14.500 3.500h6v6M20 4l-9 9',trash:'M4 6.500h16M9 6V3.500h6V6M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',reply:'M10 5L3 12l7 6v-4c5 0 8 1 11 5 0-7-4-11-11-11z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
+const ICON={draft:'M6 3h8.500L19 7.500V21H6zM14 3.500V8h4.500M9.500 12.500h6M9.500 16.500h4',clip:'M20 11.500l-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800',vote:'M4 5h16v3.500H4zM4 10.300h10v3.500H4zM4 15.600h13v3.500H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.300l3.500 2',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.800 3 6.200 3 8 0M9 9v.800M15 9v.800',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',down:'M5 9l7 7 7-7',check:'M4 12.500l5.500 5.500L20 7',photo:'M3 4.500h18v15H3zM6 16.500l4-5 3 3.500 2-2 3 3.500zM15.500 8.500h.01',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9h17M3.500 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.500-7.500 2.500 2.500L14 13z',warn:'M12 4L2.500 20h19zM12 10v4.500M12 17.300v.01',updown:'M8 9.500l4-4 4 4M8 14.500l4 4 4-4',link:'M10 14a4.200 4.200 0 0 0 6 0l3.500-3.500a4.200 4.200 0 0 0-6-6L12 6M14 10a4.200 4.200 0 0 0-6 0l-3.500 3.500a4.200 4.200 0 0 0 6 6L12 18',out:'M18 13v6.500H4.500V6H11M14.500 3.500h6v6M20 4l-9 9',trash:'M4 6.500h16M9 6V3.500h6V6M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',reply:'M10 5L3 12l7 6v-4c5 0 8 1 11 5 0-7-4-11-11-11z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
 const SOLID={unlock:'M5 10.500h9.500V7.300a2.700 2.700 0 0 1 5.400 0v1.900h2V7.300a4.700 4.700 0 0 0-9.400 0v3.200zM3.500 10.500h13.500v10H3.500z',pause:'M6.500 5h3.800v14H6.500zM13.700 5h3.800v14h-3.800z',play:'M7 4.500v15l12.500-7.500z',photo:'M3 4.500h18v15H3zM5.500 17h13l-4-5.500-3 3.500-2-2zM8 7a1.700 1.700 0 1 0 0 3.400A1.700 1.700 0 0 0 8 7z',mail:'M2.500 5h19v1.600L12 13 2.500 6.600zM2.500 8.700L12 15l9.500-6.300V19h-19z',clear:'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM8.700 7.300L12 10.600l3.300-3.300 1.400 1.400-3.300 3.300 3.300 3.300-1.400 1.400-3.300-3.300-3.300 3.300-1.400-1.400 3.300-3.300-3.300-3.300z',mark:'M5.500 3h13v18.500L12 16.500l-6.500 5z',user:'M12 3a4.500 4.500 0 0 0-4.500 4.800c0 2 .800 3.600 2 4.600v1.800L4 16.500V21h16v-4.500l-5.500-2.300v-1.800c1.200-1 2-2.600 2-4.600A4.500 4.500 0 0 0 12 3z',home:'M12 3L1.5 12.2h3.2V21h5.1v-5.8h4.4V21h5.1v-8.8h3.2z',bell:'M12 2.2c-.9 0-1.5.7-1.5 1.5C7.6 4.4 6 7 6 10v5l-2 2.6h16L18 15v-5c0-3-1.6-5.6-4.5-6.3 0-.8-.6-1.5-1.5-1.5zM9.6 19a2.4 2.4 0 0 0 4.8 0z',people:'M12 5a3.3 3.3 0 1 0 0 6.6A3.3 3.3 0 0 0 12 5zM6.6 19.4c0-4 2-6.4 5.4-6.4s5.4 2.4 5.4 6.4zM5 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM19 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM1 18c0-3 1.4-4.7 3.9-4.7l1.4.3A8.300 8.300 0 0 0 5 18zM23 18c0-3-1.4-4.700-3.900-4.700l-1.400.300A8.300 8.300 0 0 1 19 18z',star:'M12 2.500l2.900 6.300 6.900.800-5.100 4.700 1.400 6.800L12 17.700l-6.100 3.400 1.400-6.800-5.100-4.700 6.900-.800z',reply:'M10 4L2 11.500 10 19v-4.500c5 0 8.500 1 12 5.500 0-7.500-4.500-11.500-12-11.500z',lock:'M12 2.500a4.700 4.700 0 0 0-4.700 4.700V10H5.500v11h13V10h-1.800V7.200A4.700 4.700 0 0 0 12 2.500zM9.500 10V7.200a2.500 2.500 0 0 1 5 0V10zM12 13.500a1.500 1.500 0 0 1 .8 2.800V18.500h-1.600v-2.200a1.500 1.500 0 0 1 .8-2.800z'};
 const icon=(n,line)=>{const solid=!line&&SOLID[n];const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class',solid?'i f':'i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',solid||ICON[n]);s.append(p);return s};
 // 要素を作る。文字列は必ずテキストとして入るので、投稿内のHTMLが実行されることはない
@@ -371,7 +378,7 @@ async function finish(code){const p=store.get('pending');if(!p)throw fail('も�
 $('#cf').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('#cf .btn');b.disabled=true;try{await finish($('#code').value.trim());$('#code').value=''}catch(e){showLogin(e.message)}finally{b.disabled=false}});
 $('#cancel').onclick=()=>boot();
 function addAccount(){showLogin();$('#host').value='';$('#host').placeholder='例: mstdn.jp';$('#host').focus()}
-function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));store.del(own('draft'));store.del(own('seen'));drop()}
+function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','drafts','seen'])store.del(own(n));drop()}
 
 /* ---- ダイアログ（スマホの「戻る」で閉じる） ---- */
 let onClose=null,timer,opened=[];// opened は開いている順。投稿画面の上に確認を重ねられる
@@ -379,7 +386,8 @@ const closeAll=()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close
 const open=(d,cb)=>{opened.push([d,onClose]);onClose=cb||null;d.showModal();history.pushState({d:stack.length,g:1},'')};
 const close=()=>history.back();
 document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();close()}});d.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===d&&d.id!=='compose'))close()})});
-const ask=(title,yes,msg)=>new Promise(res=>{let ok=false;$('#ask').replaceChildren(...[h('h2',{},title),msg&&h('p',{},msg),h('button',{class:'sh del',onclick:()=>{ok=true;close()}},yes),h('button',{class:'sh','data-close':true},'キャンセル')].filter(Boolean));open($('#ask'),()=>res(ok))});
+// alt を渡すと、赤いボタンの下にもう1つ選択肢を出す（選ぶと 'alt' を返す）
+const ask=(title,yes,msg,alt)=>new Promise(res=>{let ok=false;$('#ask').replaceChildren(...[h('h2',{},title),msg&&h('p',{},msg),h('button',{class:'sh del',onclick:()=>{ok=true;close()}},yes),alt&&h('button',{class:'sh',onclick:()=>{ok='alt';close()}},alt),h('button',{class:'sh','data-close':true},'キャンセル')].filter(Boolean));open($('#ask'),()=>res(ok))});
 // メニューの項目。f はメニューを閉じてから動く
 const item=(l,ic,f,del)=>h('button',{class:'mi'+(del?' del':''),onclick:()=>{onClose=f;close()}},icon(ic,true),l);
 const linkItem=(l,ic,u)=>h('a',{class:'mi',href:u,target:'_blank',rel:'noopener noreferrer',onclick:()=>close()},icon(ic,true),l);
@@ -529,7 +537,7 @@ function paint(){const p=cur();if(pulled!==p)ptr(0);[...$('#main').children].for
 function push(p){if(document.querySelector('dialog[open]'))return;cur().y=scrollY;stack.push(p);$('#main').append(p.el);history.pushState({d:stack.length},'');paint()}
 let after=null;
 addEventListener('popstate',e=>{const dl=opened.at(-1)?.[0];if(dl){
-  if(dl.id==='compose'&&dirty()){history.pushState({d:stack.length,g:1},'');ask('この内容を破棄しますか？','破棄する',C.to?'書いた返信は保存されません。':'本文は下書きに残りますが、画像・注意書き・アンケートは保存されません。').then(ok=>{if(ok){C.done=true;close()}});return}
+  if(dl.id==='compose'){keepDraft();if(dirty()){history.pushState({d:stack.length,g:1},'');askLeave();return}}
   dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.id==='view')dl.replaceChildren();f?.();setTimeout(announce,300);return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint();const f=after;after=null;f?.()});
 function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};history.go(-stack.length);return}
@@ -649,15 +657,17 @@ function profile(id){const el=h('section'),p={title:'プロフィール',el};con
 
 /* ---- 投稿する ---- */
 let C={files:[]},key=null;
-// 閉じると消えてしまうものがあるか（新しい投稿の本文は下書きに自動で残る）
-const dirty=()=>!C.busy&&!C.done&&(C.files.length>0||!!C.poll?.opts.some(x=>x.trim())||(!$('#cwt').hidden&&$('#cwt').value.trim()!==C.cw)||(!!C.to&&$('#txt').value!==C.text));
+// 閉じると消えてしまうものがあるか（新しい投稿の本文は次に開くまで自動で残り、下書きから開いたものは下書きに残る）
+const dirty=()=>!C.busy&&!C.done&&(C.files.length>0||!C.did&&written(true));
+// 書いたものがあるか。leave なら、自動で残る「新しい投稿の本文」は数えない
+const written=leave=>!!C.poll?.opts.some(x=>x.trim())||(!$('#cwt').hidden&&$('#cwt').value.trim()!==C.cw)||(C.to?$('#txt').value!==C.text:!leave&&!!$('#txt').value.trim());
 const len=t=>[...new Intl.Segmenter('ja').segment(t.replace(/https?:\/\/[^\s]+/g,'x'.repeat(23)).replace(/(^|\s)(@[\w.]+)@[\w.-]+/g,'$1$2'))].length;
 function count(){const n=S.max-len($('#txt').value)-($('#cwt').hidden?0:len($('#cwt').value));$('#cnt').textContent=n;$('#cnt').classList.toggle('over',n<0);$('#cnt').setAttribute('aria-label',`残り${n}文字`);$('#send').disabled=C.busy||n<0||(!$('#txt').value.trim()&&!C.files.length)}
 const setCw=on=>{$('#cwt').hidden=!on;$('#cwb').setAttribute('aria-pressed',on)};
 function drawFiles(){$('#ups').replaceChildren(...C.files.map(f=>h('div',{class:'up'},h('img',{src:f.url,alt:''}),h('input',{class:'field','aria-label':'画像の説明',placeholder:'画像の説明（任意）',maxlength:1500,value:f.alt,oninput:e=>{f.alt=e.target.value;f.mid=null;key=null}}),h('button',{type:'button','aria-label':'画像を外す',onclick:()=>{URL.revokeObjectURL(f.url);C.files=C.files.filter(x=>x!==f);key=null;drawFiles()}},icon('x')))));$('#ups').hidden=$('#sensl').hidden=!C.files.length;$('#pollb').disabled=C.files.length>0;count()}
 // 公開範囲と言語はツールの帯に小さく出し、投稿ボタンにも公開範囲の印を付ける
 const VICON={public:'globe',unlisted:'unlock',private:'lock',direct:'mail'},LANG={ja:'日本語',en:'英語',ko:'韓国語',zh:'中国語',es:'スペイン語',fr:'フランス語',de:'ドイツ語',pt:'ポルトガル語',ru:'ロシア語',id:'インドネシア語',th:'タイ語',vi:'ベトナム語'};
-function drawSend(){const v=$('#vis').value;$('#visi').replaceChildren(icon(VICON[v]));$('#langi').textContent=$('#lang').value.toUpperCase();$('#send').replaceChildren(...(C.busy?[spinner(),'投稿中…']:C.at==null?[icon(VICON[v]),'投稿']:[icon('clock'),'予約']))}
+function drawSend(){const v=$('#vis').value;$('#visi').replaceChildren(icon(VICON[v]));$('#langi').textContent=$('#lang').value.toUpperCase();$('#send').replaceChildren(...(C.busy?[spinner(),h('span',{class:'busy'},'投稿中…')]:C.at==null?[icon(VICON[v]),'投稿']:[icon('clock'),'予約']))}
 const when=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
 // 予約投稿。C.at が null なら今すぐ投稿する
 function setAt(on){key=null;C.at=null;if(on){const d=new Date(Date.now()+18e5);d.setMinutes(60,0,0);C.at=$('#at').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}$('#atp').hidden=!on;$('#atb').setAttribute('aria-pressed',on);drawSend()}
@@ -670,7 +680,7 @@ function setPoll(p){key=null;C.poll=p;const box=$('#pollp');box.hidden=!p;$('#po
     h('div',{class:'pr'},h('span',{},'受付期間'),h('span',{class:'pill pop'},h('select',{'aria-label':'受付期間',onchange:e=>{p.term=+e.target.value;key=null}},TERM.map(([n,l])=>h('option',{value:n,selected:n===p.term},l))),icon('updown'))),
     h('label',{class:'pr'},h('span',{},'複数選べるようにする'),h('input',{type:'checkbox',role:'switch',class:'sw',checked:p.multi,onchange:e=>{p.multi=e.target.checked;key=null}})))}
 // 投稿画面の上に重ねる画面（絵文字、予約した投稿）
-function sheet(title,...kids){const d=$('#sheet');d.setAttribute('aria-label',title);d.querySelector('h2').textContent=title;d.querySelector('.b').replaceChildren(...kids);open(d);d.scrollTop=0}
+function sheet(title,...kids){const d=$('#sheet');d.setAttribute('aria-label',title);d.querySelector('h2').textContent=title;d.querySelector('.ed')?.remove();d.querySelector('.b').replaceChildren(...kids);open(d);d.scrollTop=0}
 // 絵文字はサーバー独自のもの。ふつうの絵文字はキーボードから入れられる
 const emos={};
 function pickEmoji(){const s=S,grid=h('div',{class:'emos'}),info=h('div',{class:'note'},spinner()),q=h('input',{class:'field',type:'search',placeholder:'名前で絞り込む','aria-label':'絵文字を名前で絞り込む',autocapitalize:'off',autocorrect:'off',spellcheck:'false',oninput:()=>draw()});let all=[];
@@ -683,6 +693,34 @@ function putEmoji(c){const t=$('#txt'),a=t.selectionStart,b=t.value.slice(0,a);t
 function booked(){const box=h('div',{},h('div',{class:'note'},spinner()));sheet('予約した投稿',box);
   const load=async()=>{try{const{d}=await api('/api/v1/scheduled_statuses?limit=40');d.sort((a,b)=>a.scheduled_at<b.scheduled_at?-1:1);
     box.replaceChildren(...(d.length?d.map(x=>{const n=x.media_attachments?.length;return h('div',{class:'res'},h('div',{},h('b',{},when(x.scheduled_at)),h('p',{},x.params?.text||''),n>0&&h('span',{},`画像${n}枚`)),h('button',{type:'button','aria-label':'予約を取り消す',onclick:async e=>{const b=e.currentTarget;if(await ask('この予約を取り消しますか？','予約を取り消す','書いた内容は消えます。'))guard(async()=>{await api('/api/v1/scheduled_statuses/'+x.id,{method:'DELETE'});toast('予約を取り消しました');await load()},b)}},icon('trash')))}):[h('div',{class:'note'},'予約した投稿はありません。')]))}catch(e){box.replaceChildren(h('div',{class:'note'},e.message))}};load()}
+// 下書き。アカウント別に、新しい順で保存する（画像と予約の日時は残せない）。C.did は今書いているものの下書きの番号で、
+// 番号があるものは書き直すたびに下書きへ上書きし、投稿できたら消す。番号がない新しい投稿の本文は own('draft') に1つだけ残る
+const drafts=()=>store.get(own('drafts'))||[],dropDraft=id=>store.set(own('drafts'),drafts().filter(x=>x.id!==id));
+const snap=()=>{const p=C.poll?.opts.some(x=>x.trim())?C.poll:null;return{text:$('#txt').value,cw:$('#cwt').hidden?null:$('#cwt').value,vis:$('#vis').value,lang:$('#lang').value,poll:p&&{...p,opts:[...p.opts]},to:C.to?.id||null}};
+function keepDraft(){if(!C.did||C.busy||C.done||!S)return true;const n=snap(),{id,at,...old}=drafts().find(x=>x.id===C.did)||{};if(JSON.stringify(n)===JSON.stringify(old))return true;
+  const rest=drafts().filter(x=>x.id!==C.did);if(n.text.trim()||n.cw?.trim()||n.poll)rest.unshift({...n,id:C.did,at:Date.now()});return store.set(own('drafts'),rest)}
+// 今書いているものを下書きに入れる。入らなかったら false
+function saveDraft(){C.did=Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!keepDraft()){C.did=null;toast('下書きに保存できませんでした。古い下書きを消してから試してください。');return false}if(!C.to)store.del(own('draft'));return true}
+async function askLeave(){const c=C,img=c.files.length>0;
+  const ok=c.did?await ask('画像を外して閉じますか？','画像を外して閉じる','画像のほかは下書きに残ります。')
+    :await ask('書きかけの内容を破棄しますか？','破棄する',[img&&'画像は下書きに保存できません。',!c.to&&$('#txt').value.trim()&&'破棄しても、本文は次に開いたときに残ります。'].filter(Boolean).join(''),written()&&'下書きに保存');
+  if(!ok||C!==c||(ok==='alt'&&!saveDraft()))return;c.done=true;close();if(ok==='alt')toast('下書きに保存しました')}
+function draftList(){let edit=false;const box=h('div'),ed=h('button',{type:'button',class:'ed',onclick:()=>{edit=!edit;draw()}});
+  const draw=()=>{const l=drafts();if(!l.length)edit=false;ed.hidden=!l.length;ed.textContent=edit?'完了':'編集';
+    box.replaceChildren(...[!C.did&&written()&&h('button',{type:'button',class:'pill keep',onclick:()=>{if(saveDraft()){draw();toast('下書きに保存しました')}}},icon('draft'),'今の内容を下書きに保存'),
+      ...l.map(d=>h('div',{class:'dr'+(edit?' on':'')},h('button',{type:'button',disabled:edit,style:edit&&'opacity:1',onclick:e=>useDraft(d,e.currentTarget)},h('p',{},d.text.trim()||d.cw||d.poll?.opts.filter(x=>x.trim()).join('、')||''),
+        h('div',{class:'m'},d.id===C.did&&h('b',{},'編集中'),d.to&&h('span',{},'返信'),d.cw&&h('span',{},'CW'),d.poll&&h('span',{},'アンケート'),h('time',{},when(d.at)))),
+        edit&&h('button',{type:'button',class:'del','aria-label':'下書きを消す',onclick:async()=>{if(!await ask('この下書きを消しますか？','下書きを消す'))return;dropDraft(d.id);
+          if(d.id===C.did){C.did=null;C.text=C.cw='';if(!C.to&&!store.get(own('draft')))store.set(own('draft'),$('#txt').value)}draw()}},icon('trash')))),
+      !l.length&&h('div',{class:'note'},'保存した下書きはありません。')].filter(Boolean))};
+  sheet('下書き',box);$('#sheet header').append(ed);draw()}
+// 下書きを開く。今書いているものは、消えないように先に下書きへ入れる
+async function useDraft(d,btn){if(d.id===C.did)return close();const c=C;
+  if(c.files.length&&!await ask('付けた画像を外しますか？','画像を外して開く','画像は下書きに保存できません。'))return;
+  await guard(async()=>{let to=null,lost=false;if(d.to)try{to=(await api('/api/v1/statuses/'+encodeURIComponent(d.to))).d}catch(e){if(e.status!==404)throw e;lost=true}
+    if(C!==c||opened.at(-1)?.[0]!==$('#sheet'))return;const moved=!c.did&&written();if(moved&&!saveDraft())return;
+    onClose=()=>{fill(to,d);const t=$('#txt');t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length);
+      if(lost)toast('返信先のトゥートが見つからないため、新しい投稿として開きました。');else if(moved)toast('書きかけの内容は下書きに保存しました')};close()},btn)}
 const composeMenu=e=>showMenu(e.currentTarget,'',[[item('予約した投稿','clock',booked)],[$('#txt').value&&item('本文を消す','trash',async()=>{if(await ask('本文を消しますか？','本文を消す')){$('#txt').value='';$('#txt').dispatchEvent(new Event('input',{bubbles:true}))}},true)]]);
 // 返信する元のトゥートを入力欄の上に出す。注意書きつきの本文と閲覧注意の画像は隠しておく
 function quote(s){const a=s.account,ms=s.media_attachments||[],u=m=>m.type==='image'&&(safeUrl(m.preview_url)||safeUrl(m.url));
@@ -704,15 +742,18 @@ new ResizeObserver(()=>{const o=$('#compose .to').offsetHeight;$('#compose').sty
     const dx=e.touches[0].clientX-x,dy=e.touches[0].clientY-y;if(Math.abs(dx)>Math.abs(dy)&&e.target.closest('input'))return;
     for(let n=e.target;n&&n.nodeType===1;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY)&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return;if(n===d)break}
     e.preventDefault()},{passive:false})}
-function compose(to){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false};key=null;const draft=!to&&store.get(own('draft'));
-  const t=$('#txt');const who=to?[to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>'@'+a.acct):[];t.value=to?[...new Set(who)].map(x=>x+' ').join(''):draft||'';
+// 投稿画面の中身を用意する。d は開く下書き
+function fill(to,d){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false,did:d?.id};key=null;const draft=!to&&store.get(own('draft'));
+  const t=$('#txt');const who=to?[to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>'@'+a.acct):[];t.value=d?d.text:to?[...new Set(who)].map(x=>x+' ').join(''):draft||'';
   $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:`https://${S.host}/settings/profile`,target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;$('#compose .to').replaceChildren(...(to?quote(to):[]));
-  $('#cwt').value=to?.spoiler_text||'';setCw(!!to?.spoiler_text);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=to?'返信':'新規投稿';$('#compose').scrollTop=$('#compose .to').scrollTop=0;$('#sens').checked=false;
+  const cw=d?d.cw:to?.spoiler_text||null;$('#cwt').value=cw||'';setCw(cw!=null);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=to?'返信':'新規投稿';$('#compose').scrollTop=$('#compose .to').scrollTop=0;$('#sens').checked=false;
   const order=['public','unlisted','private','direct'];$('#vis').value=order[Math.max(order.indexOf(S.vis),to?order.indexOf(to.visibility):0,0)];
-  $('#lang').value='ja';setPoll(null);setAt(false);drawFiles();expectKb();open($('#compose'));t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}
-$('#txt').addEventListener('input',()=>{key=null;if(!C.to)store.set(own('draft'),$('#txt').value);count()});
+  if(d)$('#vis').value=d.vis;$('#lang').value=d?.lang||'ja';setPoll(d?.poll?{...d.poll,opts:[...d.poll.opts]}:null);setAt(false);drawFiles()}
+function compose(to){fill(to);const t=$('#txt');expectKb();open($('#compose'));t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}
+$('#txt').addEventListener('input',()=>{key=null;if(!C.to&&!C.did)store.set(own('draft'),$('#txt').value);count()});
 $('#cwt').addEventListener('input',()=>{key=null;count()});$('#vis').addEventListener('change',()=>{key=null;drawSend()});$('#lang').addEventListener('change',()=>{key=null;drawSend()});$('#at').addEventListener('input',e=>{key=null;C.at=e.target.value});$('#sens').addEventListener('change',()=>key=null);
 $('#cwb').addEventListener('click',()=>{setCw($('#cwt').hidden);key=null;count();if(!$('#cwt').hidden)$('#cwt').focus()});
+$('#drb').onclick=draftList;for(const t of['input','change','click'])$('#compose form').addEventListener(t,keepDraft);
 $('#emob').onclick=pickEmoji;$('#atb').onclick=()=>setAt(C.at==null);
 $('#pollb').onclick=async()=>{if(!C.poll){setPoll({opts:['',''],term:86400,multi:false});$('#pollp input').focus()}else if(!C.poll.opts.some(x=>x.trim())||await ask('アンケートをやめますか？','アンケートを消す','書いた選択肢は消えます。'))setPoll(null)};
 // 入力欄の「改行」キーで、書きかけのまま投稿されないようにする
@@ -727,11 +768,11 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
   try{const ids=[];for(const f of c.files)ids.push(await upload(f));key??=crypto.randomUUID?.()||String(Math.random())+Date.now();
     const cw=$('#cwt').hidden?'':$('#cwt').value.trim();
     const{d}=await api('/api/v1/statuses',{method:'POST',headers:{'Idempotency-Key':key},json:{status:$('#txt').value,media_ids:ids,visibility:$('#vis').value,language:$('#lang').value,...(opts&&{poll:{options:opts,expires_in:c.poll.term,multiple:c.poll.multi}}),...(at&&{scheduled_at:at.toISOString()}),spoiler_text:cw,sensitive:!!cw||(ids.length>0&&$('#sens').checked),...(c.to&&{in_reply_to_id:c.to.id})}});
-    if(!c.to)store.del(own('draft'));c.files.forEach(f=>URL.revokeObjectURL(f.url));c.files=[];c.done=true;if(opened.at(-1)?.[0]===$('#compose')&&C===c)close();toast(at?`${when(at)}に投稿するよう予約しました`:'投稿しました');
+    if(c.did)dropDraft(c.did);else if(!c.to)store.del(own('draft'));c.files.forEach(f=>URL.revokeObjectURL(f.url));c.files=[];c.done=true;if(opened.at(-1)?.[0]===$('#compose')&&C===c)close();toast(at?`${when(at)}に投稿するよう予約しました`:'投稿しました');
     if(at)return;if(c.to&&stack.length)cur().reload?.();else if(tabs.home){const p=tabs.home;p.list.first?p.check(true).catch(()=>{}):p.reload()}
   }catch(x){if(S)toast(x.message)}finally{c.busy=false;$('#compose .b').inert=false;drawSend();if(S)count()}});
 
-$('#compose .x').append(icon('x'));$('#sheet .x').append(icon('x'));$('#file').after(icon('clip'));$('#pollb').append(icon('vote'));$('#emob').append(icon('smile'));$('#atb').append(icon('clock'));$('#lang').append(...Object.entries(LANG).map(([k,l])=>h('option',{value:k},l)));for(const i of['#host','#code','#cwt'])clearable($(i));
+$('#compose .x').append(icon('x'));$('#sheet .x').append(icon('x'));$('#file').after(icon('clip'));$('#drb').append(icon('draft'));$('#pollb').append(icon('vote'));$('#emob').append(icon('smile'));$('#atb').append(icon('clock'));$('#lang').append(...Object.entries(LANG).map(([k,l])=>h('option',{value:k},l)));for(const i of['#host','#code','#cwt'])clearable($(i));
 // キーボードが出ている間は、残った高さに合わせて入力欄の伸びを抑え、投稿ボタンが隠れないようにする
 // キーボードが出たら、見えている範囲に投稿画面を合わせる（html.kb）。前回の高さを覚えておき、開くときは先に合わせる。
 // あとから縮めると、入力欄がキーボードに隠れると見なされて、iPhoneが画面全体を大きくずらしてしまうため
