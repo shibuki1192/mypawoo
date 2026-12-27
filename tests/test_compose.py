@@ -68,10 +68,24 @@ with sync_playwright() as pw:
     def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click();wait();return g.inner_text('#compose .to')
     x=reply(50);assert 'これ使えませんか？' in x and '@hana' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
     def fits(vv):
-        KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and N['y']+N['height']<=vv,(vv,H,Q,X,N)
+        KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and max(N['y']+N['height'],X['y']+X['height'])<=vv,(vv,H,Q,X,N)
     fits(510);g.fill('#txt','@hana '+'長い文\n'*40);fits(510);g.fill('#txt','@hana はい');g.click('#send');wait();assert sent.pop()['in_reply_to_id']=='50'
     reply(49);assert g.locator('#compose .to .im img').count()==2;shot('c10long');fits(510);shot('c11longkb');assert g.evaluate("(()=>{const q=document.querySelector('#compose .to');q.scrollTop=9999;return q.scrollTop>0})()");g.click('#compose .x');wait()
     x=reply(48);assert 'かくれた' not in x and 'ネタバレ' in x and not g.locator('#compose .to .im').count();KB(510);shot('c12cw');N=box('#send');assert N['y']+N['height']<=510,N;g.click('#compose .to .cw');assert 'かくれた本文' in g.inner_text('#compose .to') and '閲覧注意' in g.inner_text('#compose .to');g.click('#compose .x');wait()
-    KB(852);g.click('.toot');wait();assert not g.is_visible('#compose .to') and g.evaluate("document.querySelector('#compose').style.getPropertyValue('--to')")=='0px'
+    # 利用者のiPhoneと同じ大きさ（全体793、見える高さ367）。元のトゥート4行と投稿ボタンが全部見える
+    KB(793);g.set_viewport_size(dict(width=393,height=793));HOME[0]['content']='<p>ZonePane – Mastodon/Bluesky対応アプリ - App Store<br>apps.apple.com/jp/app/zonepane…<br>@watashi ↑これ使えませんか？</p>';g.reload();g.wait_for_selector('.st')
+    def reply(i):KB(793);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click()
+    # 前回の高さを覚えていて、キーボードが出る前から合わせておく。出なければ元に戻る
+    g.evaluate("localStorage['potsuri.kb']='426'");reply(50);assert g.evaluate("document.documentElement.classList.contains('kb')");X=box('#txt');g.wait_for_timeout(350);X=box('#txt');assert X['y']+X['height']<367,X
+    g.wait_for_timeout(1200);assert not g.evaluate("document.documentElement.classList.contains('kb')") and g.locator('#compose .b #send').count()
+    fits(367);shot('c13real');assert g.evaluate("(()=>{const q=document.querySelector('#compose .to'),c=document.querySelector('#compose');return q.scrollHeight<=q.clientHeight&&c.scrollHeight<=c.clientHeight})()");assert not small(),small()
+    # iPhoneが画面をずらしても（offsetTop）、見えている範囲に付いていく。戻れば戻る
+    PAN=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'offsetTop',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('scroll'))}",v),wait())
+    PAN(226);H=box('#compose header');N=box('#send');assert 226<=H['y']<=240 and N['y']+N['height']<=226+367,(H,N);PAN(0);assert box('#compose header')['y']<20
+    KB(793);N=box('#send');X=box('#compose .box');assert N['y']>=X['y']+X['height'] and g.is_visible('#as');g.click('#compose .x');wait()
+    # 新しい投稿でも、長い文のまま投稿ボタンが見える
+    g.click('.toot');g.fill('#txt','長い文\n'*40);KB(367);N,X=box('#send'),box('#compose .box');assert N['y']+N['height']<=367 and X['y']+X['height']<=367 and g.is_visible('#as'),(N,X);shot('c14newkb');g.fill('#txt','');g.click('#compose .x');wait()
+    reply(49);fits(367);shot('c15long');g.click('#compose .x');wait();reply(48);KB(367);X=box('#compose .box');assert X['y']+X['height']<=367,X;shot('c16cw');g.click('#compose .x');wait()
+    KB(793);g.click('.toot');wait();assert not g.is_visible('#compose .to') and g.evaluate("document.querySelector('#compose').style.getPropertyValue('--to')")=='0px'
     assert g.evaluate('document.documentElement.scrollWidth')==393
     print('errs',errs);b.close()

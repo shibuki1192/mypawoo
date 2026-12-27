@@ -168,13 +168,12 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 :is(#compose,#sheet) h2{margin:0;font-size:17px;line-height:1.3}
 :is(#compose,#sheet) .x{width:44px;height:44px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
 #send{justify-self:end;display:flex;align-items:center;gap:7px;min-width:112px;justify-content:center}#send :is(.spinner,svg){width:18px;height:18px}
-#compose .b{padding:6px 16px calc(16px + var(--kb,0px));display:grid;gap:12px}/* --kb はキーボードの高さ。隠れた所まで動かせるように空ける */
+#compose .b{padding:6px 16px calc(16px + var(--kb,0px));display:grid;gap:12px}/* --kb はキーボードに隠れる高さ（iPad など幅の広い画面用。iPhoneは下の html.kb） */
 #compose .box{border-radius:14px;overflow:hidden;background:var(--soft)}
 #compose .w{display:grid;grid-template-columns:1fr 48px;padding:0 2px 6px 0}
 #compose textarea{display:block;width:100%;min-height:116px;border:0;background:none;resize:none;field-sizing:content;max-height:max(116px,min(45dvh,calc(var(--vv,100dvh) - 325px - var(--to,0px))));font-size:17px;padding:12px 0 6px 14px}
-/* 返信する元のトゥート。長いときはこの中だけ動かす。キーボードが出ても入力欄と投稿ボタンが見える高さにする（--to は今の高さ） */
-#compose .to{--less:389px;max-height:max(72px,min(40dvh,calc(var(--vv,100dvh) - var(--less))));overflow:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px}
-#compose:has(#cwt:not([hidden])) .to{--less:449px}
+/* 返信する元のトゥート。長いときはこの中だけ動かす（--to は今の高さ） */
+#compose .to{max-height:max(72px,min(40dvh,calc(var(--vv,100dvh) - 389px)));line-height:1.5;overflow:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px}
 #compose .to .hd{align-items:center;margin-bottom:6px}#compose .to .av{width:28px;height:28px;flex:none}#compose .to a{pointer-events:none}
 #compose .to .im{display:flex;gap:6px;margin-top:6px}#compose .to .im img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:var(--soft)}#compose .to .c{color:var(--sub);margin-top:6px}
 #compose .tools{display:flex;align-items:center;padding:2px 14px 2px 4px;background:#363c4a}
@@ -225,6 +224,14 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #me[aria-expanded=true]>svg{transform:rotate(180deg)}
 #top>div>#me svg{width:14px;height:14px;color:var(--sub);flex:none}
 @media(max-width:600px){#compose,#sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none;border-radius:28px 28px 0 0}#sheet{height:calc(100dvh - env(safe-area-inset-top) - 34px)}}
+/* iPhoneでキーボードが出ている間は、画面を見えている範囲（上端 --vt、高さ --vv）にぴったり合わせる。iPhoneが画面をずらしても付いていく。
+   投稿ボタンは上の右に移し、余った高さは返信する元のトゥートに使う。140px は見出し・帯・余白の合計、74px は入力欄2行分 */
+html.kb :is(#compose,#sheet){--gap:calc(env(safe-area-inset-top) + 10px);inset:calc(var(--vt) + var(--gap)) 0 auto;height:calc(var(--vv) - var(--gap));box-shadow:0 200px 0 var(--bg),0 400px 0 var(--bg),0 600px 0 var(--bg)}
+html.kb :is(#compose,#sheet) header{padding:4px 12px}html.kb #compose .b{padding-bottom:8px}html.kb #sheet .b{padding-bottom:24px}
+html.kb #compose{--rest:calc(var(--vv) - env(safe-area-inset-top) - 140px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px}
+html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex}
+html.kb #compose textarea{min-height:74px;max-height:max(74px,calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(74px,calc(var(--rest) - 64px))}
+html.kb #compose .to{padding-block:8px;max-height:max(72px,calc(var(--rest) - 86px))}html.kb #compose:has(.to:not([hidden])) #as{display:none}
 @media(prefers-reduced-transparency:reduce){#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 #pop{position:fixed;inset:calc(env(safe-area-inset-top) + 8px) 8px auto;margin:0 auto;width:auto;max-width:480px;border:0;padding:0;border-radius:22px;color:var(--ink);background:var(--soft);box-shadow:0 8px 28px #0009;touch-action:none}
 #pop:popover-open{animation:popin .25s ease-out}@keyframes popin{from{transform:translateY(-120%)}}@media(prefers-reduced-motion:reduce){#pop:popover-open{animation:none}}
@@ -675,7 +682,7 @@ function compose(to){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],
   $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:`https://${S.host}/settings/profile`,target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;$('#compose .to').replaceChildren(...(to?quote(to):[]));
   $('#cwt').value=to?.spoiler_text||'';setCw(!!to?.spoiler_text);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=to?'返信':'新規投稿';$('#compose').scrollTop=$('#compose .to').scrollTop=0;$('#sens').checked=false;
   const order=['public','unlisted','private','direct'];$('#vis').value=order[Math.max(order.indexOf(S.vis),to?order.indexOf(to.visibility):0,0)];
-  $('#lang').value='ja';setPoll(null);setAt(false);drawFiles();open($('#compose'));t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+  $('#lang').value='ja';setPoll(null);setAt(false);drawFiles();expectKb();open($('#compose'));t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}
 $('#txt').addEventListener('input',()=>{key=null;if(!C.to)store.set(own('draft'),$('#txt').value);count()});
 $('#cwt').addEventListener('input',()=>{key=null;count()});$('#vis').addEventListener('change',()=>{key=null;drawSend()});$('#lang').addEventListener('change',()=>{key=null;drawSend()});$('#at').addEventListener('input',e=>{key=null;C.at=e.target.value});$('#sens').addEventListener('change',()=>key=null);
 $('#cwb').addEventListener('click',()=>{setCw($('#cwt').hidden);key=null;count();if(!$('#cwt').hidden)$('#cwt').focus()});
@@ -699,9 +706,15 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
 
 $('#compose .x').append(icon('x'));$('#sheet .x').append(icon('x'));$('#file').after(icon('clip'));$('#pollb').append(icon('vote'));$('#emob').append(icon('smile'));$('#atb').append(icon('clock'));$('#lang').append(...Object.entries(LANG).map(([k,l])=>h('option',{value:k},l)));for(const i of['#host','#code','#cwt'])clearable($(i));
 // キーボードが出ている間は、残った高さに合わせて入力欄の伸びを抑え、投稿ボタンが隠れないようにする
-if(window.visualViewport){const fit=()=>{const v=visualViewport,r=document.documentElement.style;r.setProperty('--vv',v.height+'px');r.setProperty('--kb',Math.max(0,innerHeight-v.height)+'px');
-  // 返信でせまいときは、自分のアイコンの行を上に送って、元のトゥートから投稿ボタンまでを見せる
-  if(C.to&&opened.at(-1)?.[0]===$('#compose')&&document.activeElement===$('#txt'))$('#compose').scrollTop=$('#as').offsetHeight+12};visualViewport.addEventListener('resize',fit);fit()}
+// キーボードが出たら、見えている範囲に投稿画面を合わせる（html.kb）。前回の高さを覚えておき、開くときは先に合わせる。
+// あとから縮めると、入力欄がキーボードに隠れると見なされて、iPhoneが画面全体を大きくずらしてしまうため
+let guess=0;const narrow=matchMedia('(max-width:600px)');
+function fit(){const v=window.visualViewport;if(!v)return;const el=document.documentElement,r=el.style;let vh=v.height*v.scale,vt=v.offsetTop,kb=innerHeight-vh;
+  if(kb>120){guess=0;if(narrow.matches&&store.get('kb')!==Math.round(kb))store.set('kb',Math.round(kb))}else if(guess){kb=guess;vh=innerHeight-kb;vt=0}
+  const on=kb>120&&narrow.matches;r.setProperty('--vv',vh+'px');r.setProperty('--vt',vt+'px');r.setProperty('--kb',Math.max(0,innerHeight-vt-vh)+'px');
+  if(on!==el.classList.contains('kb')){el.classList.toggle('kb',on);(on?$('#compose header'):$('#compose .b')).append($('#send'));if(on)$('#compose').scrollTop=0}}
+function expectKb(){const k=store.get('kb');if(!(k>120&&k<innerHeight*.7&&narrow.matches&&matchMedia('(pointer:coarse)').matches))return;guess=k;fit();setTimeout(()=>{guess=0;fit()},1200)}
+if(window.visualViewport){for(const t of['resize','scroll'])visualViewport.addEventListener(t,fit);document.addEventListener('focusin',()=>[100,350,700].forEach(t=>setTimeout(fit,t)));fit()}
 // 投稿画面は上の部分を下に引いて閉じられる
 {const c=$('#compose'),hd=$('#compose header');let y=null,d=0;const back=()=>{c.style.transition='transform .2s';c.style.transform=''};
   hd.addEventListener('touchstart',e=>{y=e.touches.length>1?null:e.touches[0].clientY;d=0},{passive:true});
