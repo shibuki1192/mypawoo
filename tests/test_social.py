@@ -101,9 +101,9 @@ with sync_playwright() as pw:
     menu(81,'編集する');g.wait_for_selector('#compose[open]');assert g.input_value('#cwt')=='ちゅうい' and g.input_value('#pollp select')=='0';shot('s12poll');g.fill('#txt','x');g.click('#send');wait(500);x=log[-1][2];assert x['poll']['options']==['あ','い'] and x['poll']['expires_in']>1e6 and x['spoiler_text']=='ちゅうい',x
     menu(80,'編集する');wait(500);assert '編集できません' in g.inner_text('#toast') and not g.locator('dialog[open]').count()
     g.click('.toot');assert g.is_enabled('#vis') and g.is_enabled('#drb') and g.inner_text('#send')=='投稿' and g.input_value('#txt')==''
-    # 動画: 1本だけ、大きすぎるものは送らない
+    # 動画: 1本だけ。壊れていて小さくできないものは送らない（小さくする方は test_video.py）
     V=lambda n,t='video/mp4':dict(name='a.mp4',mimeType=t,buffer=b'x'*n)
-    g.set_input_files('#file',V(4000));wait(500);assert '超える' in g.inner_text('#toast') and not g.locator('.up').count()
+    g.set_input_files('#file',V(4000));wait(500);assert '小さくできない形式' in g.inner_text('#toast') and not g.locator('.up').count()
     webm=g.evaluate("async()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),s=c.captureStream(20),r=new MediaRecorder(s,{mimeType:'video/webm'}),d=[];r.ondataavailable=e=>d.push(e.data);r.start();for(let i=0;i<8;i++){x.fillStyle=i%2?'#e58':'#58a';x.fillRect(0,0,64,64);await new Promise(f=>setTimeout(f,60))}await new Promise(f=>{r.onstop=f;r.stop()});return[...new Uint8Array(await new Blob(d).arrayBuffer())]}")
     assert len(webm)<3000,len(webm);g.set_input_files('#file',dict(name='a.webm',mimeType='video/webm',buffer=bytes(webm)));g.wait_for_selector('.up video');assert '動画を閲覧注意' in g.inner_text('#sensl') and g.is_disabled('#pollb');shot('s13video')
     g.set_input_files('#file',dict(name='a.svg',mimeType='image/png',buffer=b'x'));wait();assert '1本だけ' in g.inner_text('#toast') and g.locator('.up').count()==1
