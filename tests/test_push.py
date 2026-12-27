@@ -59,12 +59,16 @@ with sync_playwright() as pw:
     hide=lambda v:g.evaluate("v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}",v)
     # Chromiumは起動して最初の通知の記録を取りこぼすことがあるので、先に1つ出して慣らしておく
     g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.showNotification('準備',{data:{}}))");g.wait_for_timeout(500);g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(a=>a.forEach(n=>n.close()))");until(lambda:not shade())
-    hide(True);push(7);until(shade);assert shade()==[['hana さんにお気に入りに登録されました','猫の絵',tag('T3'),'7']],shade()
+    hide(True);push(7);until(shade);assert shade()==[['⭐ hanaさん','猫の絵',tag('T3'),'7']],shade()
     push(0,raw='こわれた文字');until(lambda:len(shade())==2);assert '新しい通知があります' in [x[0] for x in shade()]
     # 開いているときに届いたら、アプリ内のお知らせに任せて片づける
     hide(False);push(8);g.wait_for_timeout(500);assert '8' not in [x[3] for x in shade()] and '7' in [x[3] for x in shade()]
+    # 題名は種類ごとに短くする。知らない文や、絵文字だけの名前でも崩れない
+    w=c.service_workers[0]
+    for t,a,z in(('favourite','アイマスKRさんにお気に入りに登録されました','⭐ アイマスKRさん'),('reblog','花さんにブーストされました','🔁 花さん'),('mention','花さんに返信されました','💬 花さん'),('follow','花さんにフォローされています','👤 花さんがフォロー'),('follow_request','花さんからのフォローリクエスト','🙋 花さんがフォロー申請'),('poll','花 さんの投票が終了しました','📊 花さんの投票が終了'),('status','花さんが投稿しました','📝 花さんが投稿'),('update','花さんが投稿を更新しました','✏️ 花さんが編集'),('favourite',':cat:さんにお気に入りに登録されました','⭐ :cat:さん'),('favourite','hana favourited your post','hana favourited your post'),('admin.sign_up','花さんがサインアップしました','花さんがサインアップしました')):
+        r=w.evaluate('d=>titleOf(d)',dict(notification_type=t,title=a));assert r==z,(r,z)
     # 押すと通知タブが開き、見た分は片づく
-    assert g.get_attribute('[data-t=home]','aria-current')=='page';w=c.service_workers[0]
+    assert g.get_attribute('[data-t=home]','aria-current')=='page'
     CLICK="async()=>{const n=(await registration.getNotifications()).find(n=>n.data.id==='7');const e=new NotificationEvent('notificationclick',{notification:n});dispatchEvent(e)}"
     w.evaluate(CLICK);until(lambda:g.get_attribute('[data-t=bell]','aria-current')=='page');until(lambda:'7' not in [x[3] for x in shade()])
     # アプリが終了していても、置いてある印を読んで通知タブから始まる。古い印は無視する

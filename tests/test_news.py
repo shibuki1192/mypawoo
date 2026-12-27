@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     assert not g.locator(pop).count() and count()=='20'
     # いいねの合図が来たら、30秒待たずに出る
     g.click('[data-t=bell]');g.wait_for_selector('.nt');assert count()=='0';g.click('[data-t=home]')
-    add();g.wait_for_selector(pop);assert 'お気に入りに登録' in g.inner_text('#pop') and '猫の絵' in g.inner_text('#pop') and count()=='1'
+    add();g.wait_for_selector(pop);assert g.get_attribute('#pop img.pi','src')==B['avatar_static'] and 'お気に入りに登録' in g.inner_text('#pop') and '猫の絵' in g.inner_text('#pop') and count()=='1'
     g.wait_for_timeout(400);g.screenshot(path=OUT/'n1pop.png');B1=g.locator('#pop').bounding_box();assert B1['x']>=8 and B1['x']+B1['width']<=385 and B1['height']>=44,B1
     # 押すと通知が開き、前に開いた一覧にも新着が入っている
     g.click('#pop button');g.wait_for_timeout(200);assert g.get_attribute('[data-t=bell]','aria-current')=='page' and '猫の絵' in g.locator('.nt').first.inner_text() and count()=='0' and not g.locator(pop).count()
