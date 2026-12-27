@@ -86,6 +86,17 @@ with sync_playwright() as pw:
         for i in range(1,11):T('touchMove',x+d*i/10);g.wait_for_timeout(16)
         T('touchEnd');g.wait_for_timeout(700)
     swipe(-250);assert num()=='3 / 3',num();shot('17swipe');swipe(250);swipe(250);assert num()=='1 / 3',num();g.keyboard.press('ArrowRight');g.wait_for_timeout(700);assert num()=='2 / 3',num()
+    # 下に引くと閉じる。少しだけ、または上なら閉じない
+    def pull(d,ms=16,x=195,dx=0):
+        P=lambda t,k=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if k is None else [dict(x=x+dx*k,y=400+d*k)]))
+        P('touchStart',0)
+        for i in range(1,11):P('touchMove',i/10);g.wait_for_timeout(ms)
+        if d==200 and dx==30:shot('18pull')
+        P('touchEnd');g.wait_for_timeout(400)
+    is_open=lambda:g.locator('#view[open]').count()==1;y0=g.evaluate('scrollY')
+    pull(60,40);assert is_open() and num()=='2 / 3' and g.evaluate("document.querySelector('#view .strip').style.transform")=='';pull(-200);assert is_open()
+    pull(200,dx=30);assert not is_open() and g.evaluate('scrollY')==y0 and g.locator('#me').is_visible() and not g.locator('.focus').count()
+    g.locator('.st[data-id="92"] .md button').first.click();g.wait_for_timeout(300);assert num()=='1 / 3' and g.evaluate("getComputedStyle(document.querySelector('#view')).backgroundColor")=='rgb(0, 0, 0)'
     g.click('#view button');g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
     g.locator('.st[data-id="200"] [aria-label=その他]').click();g.click('text=投稿を削除');g.click('text=削除する');g.wait_for_selector('.st[data-id="200"]',state='detached')
     g.click('#menuB');g.click('#menu button:text("検索")');g.wait_for_selector('#q');g.fill('#q','雨');g.press('#q','Enter');g.wait_for_selector('.tag');shot('9search');g.click('.tag');g.wait_for_timeout(300);assert g.inner_text('#top h1')=='#雨'
