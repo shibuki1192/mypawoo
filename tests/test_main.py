@@ -16,7 +16,7 @@ base[0]=st(100,media_attachments=[im(3)]);base[1]=st(99,spoiler_text='ネタバ�
 base[3]=st(97,reblog=st(50,media_attachments=[im(5),im(6),im(7)]));base[4]=st(96,account=A,in_reply_to_id='1',visibility='private');base[6]=st(94,visibility='private');base[5]=st(95,poll=dict(id='1',options=[dict(title='あ',votes_count=1),dict(title='い',votes_count=3)],votes_count=4,voters_count=4,multiple=False,expired=False,voted=False,expires_at=None))
 base[7]=st(93,content='<p><a href="https://pawoo.net/@watashi" class="mention">@watashi</a> やあ</p>',mentions=[dict(id='1',acct='watashi',username='watashi',url='https://pawoo.net/@watashi')])
 base[8]=st(92,media_attachments=[im(5),dict(im(6),description='二枚目の説明'),im(7)])
-posted=[];log=[]
+posted=[];log=[];hang=[]
 def handle(r):
     q=r.request;u=urlparse(q.url);p=u.path;qs=parse_qs(u.query);H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*','Access-Control-Expose-Headers':'Link'}
     if q.method=='OPTIONS':return r.fulfill(status=200,headers=H)
@@ -52,6 +52,10 @@ def handle(r):
     if re.match(r'/api/v1/statuses/\d+$',p):return j({} if q.method=='DELETE' else st(int(p.split('/')[-1])))
     if re.match(r'/api/v1/accounts/\d+$',p):return j(B)
     if p.endswith('/revoke'):return j({})
+    if p=='/api/v1/accounts/2/statuses' and hang and ('only_media' in qs or qs['limit']==['40']):
+        if 'only_media' in qs:return j({},503) if hang==['err'] else None  # 返事をしない
+        n=int(qs.get('max_id',['1000'])[0]);has=hang[0]
+        return j([st(n-1),st(n-2,reblog=st(5,media_attachments=[im(3)])),st(n-3,media_attachments=[im(3)] if n==1000 and has=='some' or has=='err' else [])],Link='<https://pawoo.net/api/v1/accounts/2/statuses?limit=40&max_id=%d>; rel="next"'%(n-3)) if n>970 else j([])
     if p=='/api/v1/accounts/2/statuses':return j([st(43,media_attachments=[im(3)])] if 'only_media' in qs else [st(40),st(39)] if 'exclude_replies' in qs else [st(41,in_reply_to_id='1'),st(40),st(39)])
     return j([st(40),st(39)])
 with sync_playwright() as pw:
@@ -77,6 +81,10 @@ with sync_playwright() as pw:
     PS='section:not([hidden])>.seg ';g.evaluate('scrollTo(0,300)');y1=g.evaluate('scrollY');assert y1>100
     for k,want in(('r','41,40,39'),('m','43'),('p','40,39'),('m','43')):g.click(PS+f'[data-k={k}]');g.wait_for_function("w=>[...document.querySelectorAll('.pbox .st')].map(e=>e.dataset.id).join()===w",arg=want);assert g.evaluate('scrollY')==y1 and g.locator(PS+'[aria-pressed=true]').get_attribute('data-k')==k
     shot('25pmedia');g.evaluate('scrollTo(0,0)');g.click('#reload');g.wait_for_timeout(400);assert ids()=='43' and not g.locator('.prof .key').count()
+    # メディアだけの返事が来ない・失敗するときは、ふつうの投稿から画像つきを拾う（ブーストは入れない）。見つからなければ続きを探すボタン
+    hang[:]=['some'];g.click('#reload');g.wait_for_selector('.pbox .st[data-id="997"]',timeout=12000);g.wait_for_timeout(500);assert ids()=='997',ids()
+    hang[:]=['err'];g.click('#back');g.wait_for_timeout(300);g.locator('.st[data-id="100"] .av').click();g.wait_for_selector('.prof h2');g.click(PS+'[data-k=m]');g.wait_for_selector('.pbox .st[data-id="985"]');assert ids().split(',')[:2]==['997','994'] and g.locator('.pbox .spinner:visible').count()==0,ids();errs[:]=[e for e in errs if '503' not in e]
+    hang[:]=['none'];g.click('#reload');g.wait_for_selector('.pbox button:text("さらに前を探す")');n=len(log);g.wait_for_timeout(500);assert len(log)==n;g.click('.pbox button:text("さらに前を探す")');g.wait_for_timeout(600);g.click('.pbox button:text("さらに前を探す")');g.wait_for_selector('.pbox .note:has-text("画像つきの投稿がありません")');hang.clear()
     # 鍵アカウントには鍵マーク
     B['locked']=True;g.click('#reload');g.wait_for_selector('.prof .key');shot('26key');B['locked']=False
     # 背景画像: 横幅いっぱい、アイコンが下の端に重なる。決めていない人と読めないときは出さない

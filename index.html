@@ -332,12 +332,14 @@ function use(s){S=s;me=s.me;store.set('session',s);boot()}
 // 今のアカウントを外し、ほかがあればそちらへ移る
 function drop(msg){const gone=S;store.set('accounts',accounts().filter(a=>sid(a)!==sid(gone)));store.del('session');S=null;me=null;const next=accounts()[0];if(next){use(next);if(msg)toast(`@${gone.me.acct}@${gone.host}: ${msg}もう一度追加してください。`)}else showLogin(msg)}
 const fail=(m,status)=>Object.assign(new Error(m),{status});
-async function call(host,path,{method='GET',json,form,token,headers={}}={}){
-  let r;try{r=await fetch('https://'+host+path,{method,credentials:'omit',headers:{...(json&&{'Content-Type':'application/json'}),...(token&&{Authorization:'Bearer '+token}),...headers},body:json?JSON.stringify(json):form})}
-  catch{throw fail('サーバーに接続できません。通信状態を確認してください。',0)}
-  let d=null;try{d=await r.json()}catch{}
+// 読み込みは、wait ミリ秒待っても返事がなければあきらめる（ずっと回り続けないように）。投稿などの送信は二重になるのを防ぐため打ち切らない
+async function call(host,path,{method='GET',json,form,token,headers={},wait=30000}={}){
+  const late=method==='GET'?new AbortController():null,timer=late&&setTimeout(()=>late.abort(),wait),slow=()=>fail('サーバーから返事がありません。少し待ってから試してください。',0);
+  try{let r;try{r=await fetch('https://'+host+path,{method,signal:late?.signal,credentials:'omit',headers:{...(json&&{'Content-Type':'application/json'}),...(token&&{Authorization:'Bearer '+token}),...headers},body:json?JSON.stringify(json):form})}
+  catch{throw late?.signal.aborted?slow():fail('サーバーに接続できません。通信状態を確認してください。',0)}
+  let d=null;try{d=await r.json()}catch{if(late?.signal.aborted)throw slow()}
   if(!r.ok){const m={401:'ログインの有効期限が切れました。',403:'この操作は許可されていません。',404:'見つかりませんでした。',429:'アクセスが多すぎます。数分待ってから試してください。'}[r.status];throw fail(m||d?.error||`サーバーエラー（${r.status}）`,r.status)}
-  return{d,r};
+  return{d,r}}finally{clearTimeout(timer)}
 }
 async function api(path,o={}){const s=S;if(!s)throw fail('ログインしていません。',401);try{return await call(s.host,path,{...o,token:s.token})}catch(e){if(e.status===401&&S===s)drop(e.message);throw e}}
 const guard=async(fn,btn)=>{if(btn)btn.disabled=true;try{return await fn()}catch(e){if(S)toast(e.message)}finally{if(btn)btn.disabled=false}};
@@ -482,19 +484,26 @@ function notif(n){const a=n.account,[ic,tx]=NT[n.type]||['bell','さんからの
   return h('article',{class:'st nt'},head,a&&accRow(a))}
 
 /* ---- 続きを自動で読み込む一覧 ---- */
-function list(path,render,empty){const items=h('div'),note=h('div',{class:'note'}),end=h('div',{class:'more'}),el=h('div',{},items,note,end);let next=path,busy=false,gen=0;const o={el,items,first:null,ready:false,seen:new Set()};
+// only_media の返事が遅い・失敗するときに、ふつうの投稿を新しい順に見て、画像つきだけを拾う（1回に200件まで）
+async function scanMedia(path){const u=new URL(path,'https://x');u.searchParams.delete('only_media');u.searchParams.set('limit','40');let p=u.pathname+u.search,d=[],r,more=true;
+  for(let i=0;i<5&&d.length<10&&more;i++){const x=await api(p);r=x.r;d.push(...x.d.filter(s=>!s.reblog&&s.media_attachments.length));const m=(r.headers.get('Link')||'').match(/<([^>]+)>;\s*rel="next"/);more=!!m&&x.d.length>0;if(more){const n=new URL(m[1]);p=n.pathname+n.search}}
+  return{d,r,more}}
+// scan: 上の代わりの取り方を使えるようにする
+function list(path,render,empty,scan){let slow=false;
+  const get=async p=>{if(!scan)return api(p);if(slow)return scan(p);try{return await api(p,{wait:6000})}catch(e){if(e.status&&e.status<500)throw e;const x=await scan(p);slow=true;return x}};
+  const items=h('div'),note=h('div',{class:'note'}),end=h('div',{class:'more'}),el=h('div',{},items,note,end);let next=path,busy=false,gen=0;const o={el,items,first:null,ready:false,seen:new Set()};
   const add=(arr,front)=>{const f=arr.filter(x=>!o.seen.has(x.id));f.forEach(x=>o.seen.add(x.id));const n=f.map(render);front?items.prepend(...n):items.append(...n)};
-  const after=(d,r)=>{const m=(r.headers.get('Link')||'').match(/<([^>]+)>;\s*rel="next"/);next=null;if(m&&d.length){const u=new URL(m[1]);if(u.host===S.host)next=u.pathname+u.search}
-    note.hidden=items.childElementCount>0;note.textContent=empty;o.onload?.()};
+  const after=(d,r,more=d.length>0)=>{const m=(r.headers.get('Link')||'').match(/<([^>]+)>;\s*rel="next"/);next=null;if(m&&more){const u=new URL(m[1]);if(u.host===S.host)next=u.pathname+u.search}
+    note.hidden=items.childElementCount>0;note.textContent=empty;if(next&&!d.length){note.hidden=false;note.replaceChildren('この先の200件には見つかりませんでした。 ',h('button',{class:'plain',onclick:load},'さらに前を探す'))}o.onload?.()};
   const load=async()=>{if(busy||!next)return;busy=true;const g=gen;note.hidden=false;note.replaceChildren(spinner());
-    try{const{d,r}=await api(next);if(g!==gen)return;if(!o.first&&d[0])o.first=d[0].id;add(d);o.ready=true;after(d,r)}
+    try{const{d,r,more}=await get(next);if(g!==gen)return;if(!o.first&&d[0])o.first=d[0].id;add(d);o.ready=true;after(d,r,more)}
     catch(e){if(g!==gen)return;note.replaceChildren(e.message+' ',h('button',{class:'plain',onclick:()=>{busy=false;load()}},'もう一度読み込む'));return}
     finally{if(g===gen)busy=false}
     fill()};
-  const fill=()=>{if(next&&el.isConnected&&end.getBoundingClientRect().top<innerHeight+600&&el.offsetParent)load()};
+  const fill=()=>{if(next&&!note.querySelector('button')&&el.isConnected&&end.getBoundingClientRect().top<innerHeight+600&&el.offsetParent)load()};
   const io=new IntersectionObserver(e=>e[0].isIntersecting&&!note.querySelector('button')&&load(),{rootMargin:'600px'});io.observe(end);
   // keep なら今の一覧を残したまま取りに行き、届いたら入れ替える（失敗したら元のまま）。待つ間に読み進めていたら入れ替えず false を返す
-  const swap=async()=>{const g=gen,{d,r}=await api(path);if(g!==gen)return true;if(el.offsetParent&&scrollY>50)return false;gen++;busy=false;o.first=d[0]?.id||null;o.seen.clear();items.replaceChildren();add(d);after(d,r);fill();return true};
+  const swap=async()=>{const g=gen,{d,r,more}=await get(path);if(g!==gen)return true;if(el.offsetParent&&scrollY>50)return false;gen++;busy=false;o.first=d[0]?.id||null;o.seen.clear();items.replaceChildren();add(d);after(d,r,more);fill();return true};
   o.reload=keep=>{if(keep&&o.ready)return swap();gen++;busy=false;next=path;o.first=null;o.ready=false;o.seen.clear();items.replaceChildren();return load()};
   o.fresh=async()=>{if(!o.first)return[];return(await api(path+(path.includes('?')?'&':'?')+'since_id='+o.first)).d};
   o.prepend=arr=>{if(arr[0])o.first=arr[0].id;add(arr,true);note.hidden=true};return o}
@@ -634,7 +643,7 @@ const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing
 function profile(id){const el=h('section'),p={title:'プロフィール',el};const top=h('div',{class:'prof'},spinner()),ls={};
   // 投稿（返信を除く）・投稿と返信・メディアの切り替え。一覧は初めて選んだときに読み込む
   const KIND={p:['投稿','&exclude_replies=true','投稿がありません。'],r:['投稿と返信','','投稿がありません。'],m:['メディア','&only_media=true','画像つきの投稿がありません。']};
-  const pick=k=>{ls[k]??=list(`/api/v1/accounts/${encodeURIComponent(id)}/statuses?limit=20${KIND[k][1]}`,s=>card(s),KIND[k][2]);box.replaceChildren(ls[k].el);bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
+  const pick=k=>{ls[k]??=list(`/api/v1/accounts/${encodeURIComponent(id)}/statuses?limit=20${KIND[k][1]}`,s=>card(s),KIND[k][2],k==='m'&&scanMedia);box.replaceChildren(ls[k].el);bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
   const bar=h('div',{class:'seg'},Object.entries(KIND).map(([k,[l]])=>h('button',{'data-k':k,onclick:()=>pick(k)},l))),box=h('div',{class:'pbox'});pick('p');el.append(top,bar,box);
   p.reload=keep=>Promise.all([...Object.values(ls).map(l=>l.reload(keep)),head(keep)]);const head=keep=>api('/api/v1/accounts/'+encodeURIComponent(id)).then(({d:a})=>top.replaceChildren(...[cover(a)].filter(Boolean),avatar(a),h('h2',{},nameOf(a)),h('div',{class:'c',style:'margin:0 0 8px'},'@'+a.acct,a.locked&&h('span',{class:'key',role:'img','aria-label':'鍵アカウント'},icon('lock'))),h('div',{class:'tx'},rich(a.note,a.emojis)),h('div',{class:'c'},`投稿 ${a.statuses_count.toLocaleString()}　フォロー ${a.following_count.toLocaleString()}　フォロワー ${a.followers_count.toLocaleString()}`),safeUrl(a.url)&&h('a',{class:'pill',style:'margin-top:12px',href:safeUrl(a.url),target:'_blank',rel:'noopener noreferrer'},icon('out'),'元のページで開く'))).catch(e=>{if(!keep)top.textContent=e.message});push(p);head()}
 
