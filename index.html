@@ -537,7 +537,7 @@ function paint(){const p=cur();if(pulled!==p)ptr(0);[...$('#main').children].for
 function push(p){if(document.querySelector('dialog[open]'))return;cur().y=scrollY;stack.push(p);$('#main').append(p.el);history.pushState({d:stack.length},'');paint()}
 let after=null;
 addEventListener('popstate',e=>{const dl=opened.at(-1)?.[0];if(dl){
-  if(dl.id==='compose'){keepDraft();if(dirty()){history.pushState({d:stack.length,g:1},'');askLeave();return}}
+  if(dl.id==='compose'){keepDraft();if(dirty()){history.pushState({d:stack.length,g:1},'');askLeave();return}settle()}
   dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.id==='view')dl.replaceChildren();f?.();setTimeout(announce,300);return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint();const f=after;after=null;f?.()});
 function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};history.go(-stack.length);return}
@@ -657,10 +657,10 @@ function profile(id){const el=h('section'),p={title:'プロフィール',el};con
 
 /* ---- 投稿する ---- */
 let C={files:[]},key=null;
-// 閉じると消えてしまうものがあるか（新しい投稿の本文は次に開くまで自動で残り、下書きから開いたものは下書きに残る）
-const dirty=()=>!C.busy&&!C.done&&(C.files.length>0||!C.did&&written(true));
-// 書いたものがあるか。leave なら、自動で残る「新しい投稿の本文」は数えない
-const written=leave=>!!C.poll?.opts.some(x=>x.trim())||(!$('#cwt').hidden&&$('#cwt').value.trim()!==C.cw)||(C.to?$('#txt').value!==C.text:!leave&&!!$('#txt').value.trim());
+// 閉じる前に、保存するか破棄するかを聞く必要があるか（下書きから開いたものは、書き直したときだけ）
+const dirty=()=>!C.busy&&!C.done&&(C.files.length>0||(C.did?changed()&&filled(snap()):written()));
+// 書いたものがあるか
+const written=()=>!!C.poll?.opts.some(x=>x.trim())||(!$('#cwt').hidden&&$('#cwt').value.trim()!==C.cw)||(C.to?$('#txt').value!==C.text:!!$('#txt').value.trim());
 const len=t=>[...new Intl.Segmenter('ja').segment(t.replace(/https?:\/\/[^\s]+/g,'x'.repeat(23)).replace(/(^|\s)(@[\w.]+)@[\w.-]+/g,'$1$2'))].length;
 function count(){const n=S.max-len($('#txt').value)-($('#cwt').hidden?0:len($('#cwt').value));$('#cnt').textContent=n;$('#cnt').classList.toggle('over',n<0);$('#cnt').setAttribute('aria-label',`残り${n}文字`);$('#send').disabled=C.busy||n<0||(!$('#txt').value.trim()&&!C.files.length)}
 const setCw=on=>{$('#cwt').hidden=!on;$('#cwb').setAttribute('aria-pressed',on)};
@@ -694,17 +694,23 @@ function booked(){const box=h('div',{},h('div',{class:'note'},spinner()));sheet(
   const load=async()=>{try{const{d}=await api('/api/v1/scheduled_statuses?limit=40');d.sort((a,b)=>a.scheduled_at<b.scheduled_at?-1:1);
     box.replaceChildren(...(d.length?d.map(x=>{const n=x.media_attachments?.length;return h('div',{class:'res'},h('div',{},h('b',{},when(x.scheduled_at)),h('p',{},x.params?.text||''),n>0&&h('span',{},`画像${n}枚`)),h('button',{type:'button','aria-label':'予約を取り消す',onclick:async e=>{const b=e.currentTarget;if(await ask('この予約を取り消しますか？','予約を取り消す','書いた内容は消えます。'))guard(async()=>{await api('/api/v1/scheduled_statuses/'+x.id,{method:'DELETE'});toast('予約を取り消しました');await load()},b)}},icon('trash')))}):[h('div',{class:'note'},'予約した投稿はありません。')]))}catch(e){box.replaceChildren(h('div',{class:'note'},e.message))}};load()}
 // 下書き。アカウント別に、新しい順で保存する（画像と予約の日時は残せない）。C.did は今書いているものの下書きの番号で、
-// 番号があるものは書き直すたびに下書きへ上書きし、投稿できたら消す。番号がない新しい投稿の本文は own('draft') に1つだけ残る
+// 番号があるものは書き直すたびに下書きへ上書きし、投稿できたら消す。C.orig は開いたときの中身で、破棄したらこれに戻す。
+// 番号がない新しい投稿の本文は、書いている途中でアプリが落ちたときのために own('draft') に置き、閉じたら消す
 const drafts=()=>store.get(own('drafts'))||[],dropDraft=id=>store.set(own('drafts'),drafts().filter(x=>x.id!==id));
 const snap=()=>{const p=C.poll?.opts.some(x=>x.trim())?C.poll:null;return{text:$('#txt').value,cw:$('#cwt').hidden?null:$('#cwt').value,vis:$('#vis').value,lang:$('#lang').value,poll:p&&{...p,opts:[...p.opts]},to:C.to?.id||null}};
+const filled=n=>!!(n.text.trim()||n.cw?.trim()||n.poll),changed=()=>{const{id,at,...o}=C.orig||{};return JSON.stringify(snap())!==JSON.stringify(o)};
 function keepDraft(){if(!C.did||C.busy||C.done||!S)return true;const n=snap(),{id,at,...old}=drafts().find(x=>x.id===C.did)||{};if(JSON.stringify(n)===JSON.stringify(old))return true;
-  const rest=drafts().filter(x=>x.id!==C.did);if(n.text.trim()||n.cw?.trim()||n.poll)rest.unshift({...n,id:C.did,at:Date.now()});return store.set(own('drafts'),rest)}
+  const rest=drafts().filter(x=>x.id!==C.did);if(filled(n))rest.unshift({...n,id:C.did,at:Date.now()});return store.set(own('drafts'),rest)}
 // 今書いているものを下書きに入れる。入らなかったら false
-function saveDraft(){C.did=Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!keepDraft()){C.did=null;toast('下書きに保存できませんでした。古い下書きを消してから試してください。');return false}if(!C.to)store.del(own('draft'));return true}
-async function askLeave(){const c=C,img=c.files.length>0;
-  const ok=c.did?await ask('画像を外して閉じますか？','画像を外して閉じる','画像のほかは下書きに残ります。')
-    :await ask('書きかけの内容を破棄しますか？','破棄する',[img&&'画像は下書きに保存できません。',!c.to&&$('#txt').value.trim()&&'破棄しても、本文は次に開いたときに残ります。'].filter(Boolean).join(''),written()&&'下書きに保存');
-  if(!ok||C!==c||(ok==='alt'&&!saveDraft()))return;c.done=true;close();if(ok==='alt')toast('下書きに保存しました')}
+function saveDraft(){C.did=Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!keepDraft()){C.did=null;toast('下書きに保存できませんでした。古い下書きを消してから試してください。');return false}C.orig=drafts().find(x=>x.id===C.did);if(!C.to)store.del(own('draft'));return true}
+const undoDraft=()=>store.set(own('drafts'),[...drafts().filter(x=>x.id!==C.did),C.orig].sort((a,b)=>b.at-a.at));
+// 閉じるときの片付け。破棄した本文は残さない。開いた下書きを空にして閉じたら、元の下書きに戻す
+function settle(){if(C.busy||!S)return;if(!C.did){if(!C.to)store.del(own('draft'))}else if(!C.done&&!filled(snap()))undoDraft()}
+async function askLeave(){const c=C,img=c.files.length>0,redo=c.did&&changed()&&filled(snap()),note=img?'画像は下書きに保存できません。':'';
+  const ok=c.did&&!redo?await ask('画像を外して閉じますか？','画像を外して閉じる','画像のほかは下書きに残ります。')
+    :await ask(redo?'書き直した内容を破棄しますか？':'書きかけの内容を破棄しますか？','破棄する',note+(redo?'破棄すると、下書きは開いたときの内容に戻ります。':''),(redo||written())&&'下書きに保存');
+  if(!ok||C!==c)return;if(ok==='alt'){if(!(c.did?keepDraft():saveDraft()))return}else if(redo)undoDraft();
+  c.done=true;close();if(ok==='alt')toast('下書きに保存しました')}
 function draftList(){let edit=false;const box=h('div'),ed=h('button',{type:'button',class:'ed',onclick:()=>{edit=!edit;draw()}});
   const draw=()=>{const l=drafts();if(!l.length)edit=false;ed.hidden=!l.length;ed.textContent=edit?'完了':'編集';
     box.replaceChildren(...[!C.did&&written()&&h('button',{type:'button',class:'pill keep',onclick:()=>{if(saveDraft()){draw();toast('下書きに保存しました')}}},icon('draft'),'今の内容を下書きに保存'),
@@ -743,7 +749,7 @@ new ResizeObserver(()=>{const o=$('#compose .to').offsetHeight;$('#compose').sty
     for(let n=e.target;n&&n.nodeType===1;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY)&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return;if(n===d)break}
     e.preventDefault()},{passive:false})}
 // 投稿画面の中身を用意する。d は開く下書き
-function fill(to,d){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false,did:d?.id};key=null;const draft=!to&&store.get(own('draft'));
+function fill(to,d){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false,did:d?.id,orig:d&&{...d,to:to?.id||null}};key=null;const draft=!to&&store.get(own('draft'));
   const t=$('#txt');const who=to?[to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>'@'+a.acct):[];t.value=d?d.text:to?[...new Set(who)].map(x=>x+' ').join(''):draft||'';
   $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:`https://${S.host}/settings/profile`,target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;$('#compose .to').replaceChildren(...(to?quote(to):[]));
   const cw=d?d.cw:to?.spoiler_text||null;$('#cwt').value=cw||'';setCw(cw!=null);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=to?'返信':'新規投稿';$('#compose').scrollTop=$('#compose .to').scrollTop=0;$('#sens').checked=false;

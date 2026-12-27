@@ -131,7 +131,7 @@ with sync_playwright() as pw:
     def menu(sel,i=0):
         g.locator(sel).nth(i).click();g.wait_for_timeout(250);b=g.locator('#menu').bounding_box();assert b['x']>=8 and b['x']+b['width']<=382 and b['y']>=12 and b['y']+b['height']<=832,b;shot('22menu%d'%i);g.mouse.click(385,5);g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
     menu('#menuB');menu('.st [aria-label=その他]',0);menu('.st [aria-label=その他]',3)
-    # 書きかけの返信は、閉じる前に確認する。キャンセルなら残り、破棄なら閉じる。文字だけの新規投稿は確認しない
+    # 書きかけの返信は、閉じる前に確認する。キャンセルなら残り、破棄なら閉じる
     g.locator('.st[data-id="100"] [aria-label=返信]').click();g.type('#txt','途中');g.click('#compose .x');g.wait_for_selector('#ask .del');shot('23ask');g.click('#ask [data-close]');g.wait_for_timeout(200);assert g.locator('#compose[open]').count()==1 and '途中' in g.input_value('#txt') and not g.locator('#ask[open]').count()
     g.click('#cwb');assert g.is_visible('#cwt') and g.get_attribute('#cwb','aria-pressed')=='true';g.fill('#cwt','注意');shot('24reply');g.click('#compose .cl button');assert g.input_value('#cwt')=='' and not g.is_visible('#compose .cl button')
     g.go_back();g.click('#ask .del');g.wait_for_timeout(300);assert not g.locator('dialog[open]').count() and g.locator('#me').is_visible()

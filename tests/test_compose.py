@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     g.evaluate("Object.defineProperty(visualViewport,'height',{value:510,configurable:true});visualViewport.dispatchEvent(new Event('resize'))");g.fill('#txt','長い文\n'*40);wait();N=box('#send');assert N['y']+N['height']<=510,N;shot('c8kb')
     N=box('#toast');assert not N or N['y']+N['height']<=510,N
     # 返信: 元のトゥートが入力欄の上に見える。キーボードが出ていても、元のトゥートから投稿ボタンまで見える
-    g.click('#compose .x');wait();KB=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'height',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('resize'))}",v),wait())
+    g.click('#compose .x');g.click('#ask .del');wait();KB=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'height',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('resize'))}",v),wait())
     def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click();wait();return g.inner_text('#compose .to')
     x=reply(50);assert 'これ使えませんか？' in x and 'はな' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
     def fits(vv):
