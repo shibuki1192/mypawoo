@@ -15,6 +15,7 @@ base=[st(100-i) for i in range(20)]
 base[0]=st(100,media_attachments=[im(3)]);base[1]=st(99,spoiler_text='ネタバレ');base[2]=st(98,sensitive=True,media_attachments=[im(4),im(5)])
 base[3]=st(97,reblog=st(50,media_attachments=[im(5),im(6),im(7)]));base[4]=st(96,account=A,in_reply_to_id='1',visibility='private');base[6]=st(94,visibility='private');base[5]=st(95,poll=dict(id='1',options=[dict(title='あ',votes_count=1),dict(title='い',votes_count=3)],votes_count=4,voters_count=4,multiple=False,expired=False,voted=False,expires_at=None))
 base[7]=st(93,content='<p><a href="https://pawoo.net/@watashi" class="mention">@watashi</a> やあ</p>',mentions=[dict(id='1',acct='watashi',username='watashi',url='https://pawoo.net/@watashi')])
+base[8]=st(92,media_attachments=[im(5),dict(im(6),description='二枚目の説明'),im(7)])
 posted=[];log=[]
 def handle(r):
     q=r.request;u=urlparse(q.url);p=u.path;qs=parse_qs(u.query);H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*','Access-Control-Expose-Headers':'Link'}
@@ -74,7 +75,18 @@ with sync_playwright() as pw:
     g.set_input_files('#file',dict(name='a.png',mimeType='image/png',buffer=(OUT/'1login.png').read_bytes()));g.wait_for_selector('.up');shot('6comp')
     g.click('#send');g.wait_for_selector('.st[data-id="200"]');assert not g.locator('dialog[open]').count();shot('7posted')
     g.locator('.st[data-id="100"] [aria-label=返信]').click();print('reply',g.input_value('#txt'));g.go_back();g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
-    g.locator('.st[data-id="100"] .md button').click();shot('8zoom');g.click('#view button');g.wait_for_timeout(200)
+    g.locator('.st[data-id="100"] .md button').click();shot('8zoom');assert not g.locator('#view .num').count();g.click('#view button');g.wait_for_timeout(200)
+    # 複数画像: 押した画像から開き、横スクロールで切り替わる。閉じるボタンに枠を出さない
+    g.locator('.st[data-id="92"] .md button').nth(1).click();g.wait_for_timeout(300);num=lambda:g.inner_text('#view .num');assert num()=='2 / 3',num()
+    assert g.evaluate("getComputedStyle(document.querySelector('#view button')).outlineStyle")=='none' and g.evaluate("document.activeElement.className")=='strip'
+    B0=g.locator('#view .strip').bounding_box();assert B0['x']==0 and B0['width']==390,B0
+    cdp=c.new_cdp_session(g);T=lambda t,x=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if x is None else [dict(x=x,y=400)]))
+    def swipe(d):
+        x=195-d/2;T('touchStart',x)
+        for i in range(1,11):T('touchMove',x+d*i/10);g.wait_for_timeout(16)
+        T('touchEnd');g.wait_for_timeout(700)
+    swipe(-250);assert num()=='3 / 3',num();shot('17swipe');swipe(250);swipe(250);assert num()=='1 / 3',num();g.keyboard.press('ArrowRight');g.wait_for_timeout(700);assert num()=='2 / 3',num()
+    g.click('#view button');g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
     g.locator('.st[data-id="200"] [aria-label=その他]').click();g.click('text=投稿を削除');g.click('text=削除する');g.wait_for_selector('.st[data-id="200"]',state='detached')
     g.click('#menuB');g.click('#menu button:text("検索")');g.wait_for_selector('#q');g.fill('#q','雨');g.press('#q','Enter');g.wait_for_selector('.tag');shot('9search');g.click('.tag');g.wait_for_timeout(300);assert g.inner_text('#top h1')=='#雨'
     g.click('[data-t=home]');g.wait_for_timeout(300);g.locator('.st .tm').first.click();g.wait_for_selector('.focus');g.click('[data-t=local]');g.wait_for_timeout(400);g.locator('main section:not([hidden]) .st .tm').first.click();g.wait_for_selector('.focus');g.click('#done');g.wait_for_timeout(300);assert g.locator('#me').is_visible() and g.get_attribute('[data-t=local]','aria-current')=='page'

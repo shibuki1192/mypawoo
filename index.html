@@ -150,9 +150,12 @@ dialog::backdrop{background:#0b0a1cb0}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 #file:focus-visible+span{outline:3px solid var(--link)}
 #view{width:100%;height:100%;max-height:100%;background:#000;border-radius:0;color:#fff}
-#view img,#view video{width:100%;height:100dvh;object-fit:contain;display:block}
+#view .strip{display:flex;height:100dvh;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:0}#view .strip::-webkit-scrollbar{display:none}
+#view .strip>div{flex:0 0 100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always}
+#view img{width:100%;height:100%;object-fit:contain;display:block}
+#view .num{position:fixed;top:calc(18px + env(safe-area-inset-top));left:14px;padding:3px 12px;border-radius:15px;background:#000a;font-size:14px;font-variant-numeric:tabular-nums;z-index:1;pointer-events:none}
 #view button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1}
-#view p{position:fixed;inset:auto 0 0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#000a;font-size:14px;max-height:30vh;overflow:auto}
+#view p{position:absolute;inset:auto 0 0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#000a;font-size:14px;max-height:30vh;overflow:auto}
 #ask .b,#menu .b{padding:22px 20px;display:grid;gap:12px}
 #accs{position:fixed;inset:var(--h,0px) 0 auto;margin:0 auto;width:min(640px,100%);max-height:calc(100dvh - var(--h,0px) - 60px);overflow:auto;border-radius:0;border-bottom:1px solid var(--line)}
 #accs::backdrop{background:linear-gradient(transparent var(--h,0px),#0009 var(--h,0px))}
@@ -303,12 +306,19 @@ function media(s){const list=s.media_attachments;if(!list.length)return null;con
   const show=()=>{box.className='md';box.replaceChildren(...list.map(m=>{const u=safeUrl(m.url||m.remote_url),p=safeUrl(m.preview_url)||u;
     if(m.type==='audio'&&u)return h('audio',{src:u,controls:true,preload:'none','aria-label':m.description||'音声'});
     if((m.type==='video'||m.type==='gifv')&&u)return h('div',{},h('video',{src:u,poster:p,controls:true,playsinline:true,preload:'none',loop:m.type==='gifv','aria-label':m.description||'動画'}));
-    if(m.type==='image'&&p)return h('button',{'aria-label':'画像を拡大: '+(m.description||'説明なし'),onclick:()=>zoom(u||p,m.description)},h('img',{src:p,alt:m.description||'',loading:'lazy'}));
+    if(m.type==='image'&&p)return h('button',{'aria-label':'画像を拡大: '+(m.description||'説明なし'),onclick:()=>zoom(list,m)},h('img',{src:p,alt:m.description||'',loading:'lazy'}));
     return h('div',{class:'note'},u?h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},'添付ファイルを開く'):'表示できない添付です')}))};
   if(s.sensitive||s.spoiler_text){box.className='md hide';box.append(h('button',{onclick:show},'NSFW画像を表示'))}else show();return box}
 function preview(s){const c=s.card,u=c&&safeUrl(c.url);if(!u||!c.title||s.media_attachments.length||s.spoiler_text)return null;const im=!s.sensitive&&safeUrl(c.image);let host='';try{host=new URL(u).host}catch{}
   return h('a',{class:'pv',href:u,target:'_blank',rel:'noopener noreferrer'},im&&h('img',{src:im,alt:'',loading:'lazy'}),h('div',{},h('b',{},c.title),h('span',{},c.provider_name||host)))}
-function zoom(u,alt){$('#view').replaceChildren(h('button',{'aria-label':'閉じる','data-close':true},icon('x')),h('img',{src:u,alt:alt||''}),alt?h('p',{},alt):'');open($('#view'))}
+// 画像の拡大。同じトゥートの画像を横に並べ、スワイプ（パソコンでは左右キー）で切り替える
+function zoom(list,m){const v=$('#view'),ims=list.map(x=>({x,u:x.type==='image'&&(safeUrl(x.url||x.remote_url)||safeUrl(x.preview_url)),alt:x.description||''})).filter(x=>x.u),i=ims.findIndex(o=>o.x===m),n=ims.length;
+  const num=n>1&&h('div',{class:'num'},`${i+1} / ${n}`);
+  // 最初の選択位置を画像側に置く（閉じるボタンに置くと、開いた直後に青枠が出る）
+  const strip=h('div',{class:'strip',tabindex:'0',autofocus:true,'aria-label':n>1?`画像${n}枚。横にスクロールで切り替え`:'画像',role:'group',
+    onscroll:()=>{if(num&&strip.clientWidth)num.textContent=`${Math.round(strip.scrollLeft/strip.clientWidth)+1} / ${n}`}},
+    ims.map(o=>h('div',{},h('img',{src:o.u,alt:o.alt}),o.alt&&h('p',{},o.alt))));
+  v.replaceChildren(...[h('button',{'aria-label':'閉じる','data-close':true},icon('x')),num,strip].filter(Boolean));open(v);strip.scrollLeft=i*strip.clientWidth}
 function poll(p,emojis){if(!p)return null;const box=h('form',{class:'poll'});const draw=p=>{const done=p.expired||p.voted;const meta=h('small',{},`${p.votes_count}票、${p.expired?'終了':p.expires_at?new Date(p.expires_at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+'まで':'受付中'}`);
     const base=p.multiple?(p.voters_count||p.votes_count):p.votes_count;
     if(done)box.replaceChildren(...p.options.map((o,i)=>{const n=base&&o.votes_count!=null?Math.round(o.votes_count/base*100):0;const r=h('div',{class:'r'},h('span',{},emojify(o.title,emojis),p.own_votes?.includes(i)?'（投票済み）':''),h('b',{},n+'%'));r.style.setProperty('--p',n+'%');return r}),meta);
