@@ -119,6 +119,13 @@ button,.btn,.pill{transition:opacity .15s}
 .act small{margin-left:auto;color:var(--sub);font-size:12px}
 .act svg{width:18px;height:18px;flex:none}.act button[aria-label=その他] svg{stroke-width:3.2}
 .act .fav[aria-pressed=true]{color:var(--gold)}.act .bt[aria-pressed=true]{color:var(--green)}.act .bt[aria-pressed=true] svg{stroke-width:2.8}
+.act.five button{width:52px}.nt>.act .rb{padding:0 6px}
+/* 引用元の枠。一覧では本文4行まで */
+.qt{margin:7px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.45;cursor:pointer;color:var(--ink)}.qt.no{color:var(--sub);cursor:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}.qt.no .plain{flex:none;margin:-8px -10px}
+.st .qt .hd{display:flex;align-items:center;gap:7px;padding:0}.st .qt .av{width:20px;height:20px;border-radius:3px;flex:none}.st .qt .who{display:block;width:auto}.st .qt :is(.who b,.who span){display:inline;line-height:20px;color:inherit;font-weight:600}.st .qt .who span{color:var(--sub);font-weight:400}.qt .tm{position:relative}.qt .tm::after{content:"";position:absolute;inset:-12px -10px}
+.qt .tx{margin-top:3px}.st:not(.focus) .qt .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.st:not(.focus) .qt .tx p{margin:0}.qt .im{display:flex;gap:6px;margin-top:6px}.qt .im img{width:64px;height:64px;border-radius:6px;object-fit:cover;background:var(--soft)}.qt .c{color:var(--sub);font-size:13px;margin-top:3px}
+/* 絵文字リアクション。見た目は小さく、押せる範囲は44 */
+.rx{display:flex;flex-wrap:wrap;gap:0 6px;margin:2px 0 -4px}.rx button{min-width:44px;height:44px;margin:-3px 0;display:grid;place-items:center}.rx button>span{display:flex;align-items:center;gap:5px;height:30px;min-width:44px;justify-content:center;padding:0 9px;border-radius:15px;background:var(--fill);font-size:15px;line-height:1}.rx .emo{height:20px;max-width:90px;object-fit:contain;vertical-align:0}.rx b{font-size:13px;font-weight:600;color:var(--sub)}.rx [aria-pressed=true]>span{background:var(--main)}.rx [aria-pressed=true] b{color:#fff}
 .poll{margin-top:10px;display:grid;gap:6px}
 .poll label,.poll .r{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--soft)}.poll input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--main)}
 .poll .r{background:linear-gradient(to right,color-mix(in srgb,var(--main) 26%,transparent) var(--p),var(--soft) var(--p));justify-content:space-between}
@@ -201,8 +208,9 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 .po{display:grid;grid-template-columns:1fr 44px}.po button{display:grid;place-items:center;height:44px;color:var(--sub)}.po svg{width:19px;height:19px}
 .pr{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 #sheet .b{padding:6px 16px calc(24px + env(safe-area-inset-bottom) + var(--kb,0px))}
-.emos{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));margin-top:12px}.emos button{height:48px;display:grid;place-items:center}.emos img{width:32px;height:32px;object-fit:contain}
+.emos{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));margin-top:12px}.emos button{height:48px;display:grid;place-items:center}.emos button{font-size:28px;line-height:1}#sheet h3{padding:14px 0 0}.emos img{width:32px;height:32px;object-fit:contain}
 .res{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.res b{font-size:14px;color:var(--link)}.res p{margin:0;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.res span{font-size:13px;color:var(--sub)}.res button{height:44px;display:grid;place-items:center;color:var(--red)}
+.res.tg{padding:4px 0}.res.tg button:first-child{display:flex;align-items:center;gap:10px;text-align:left;color:inherit}.res.tg b{font-size:16px;overflow-wrap:anywhere}.res.tg span{flex:none}
 /* 下書きの一覧 */
 #sheet .ed{justify-self:end;min-width:44px;height:44px;padding:0 8px;color:var(--link);font-weight:600}#sheet .keep{width:100%;margin-bottom:6px}
 .dr{display:grid;grid-template-columns:1fr;border-bottom:1px solid var(--line)}.dr.on{grid-template-columns:1fr 44px;gap:8px}.dr>button{min-height:64px;padding:10px 0;text-align:left}.dr>.del{display:grid;place-items:center;color:var(--red)}
@@ -251,8 +259,8 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
    高さを節約するため、投稿ボタンは帯の右端に、残り文字数は絵文字の下に移す。余った高さは返信する元のトゥートに使う。130px は見出し・帯・余白の合計、--min は入力欄の高さ（3行。注意書きがあるときは2行） */
 html.kb :is(#compose,#sheet){--gap:calc(env(safe-area-inset-top) + 10px);inset:calc(var(--vt) + var(--gap)) 0 auto;height:calc(var(--vv) - var(--gap));box-shadow:0 200px 0 var(--bg),0 400px 0 var(--bg),0 600px 0 var(--bg)}
 html.kb :is(#compose,#sheet) header{padding:4px 12px}html.kb #compose .b{padding-bottom:8px}html.kb #sheet .b{padding-bottom:24px}
-html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 130px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px;--min:74px}
-html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex;flex-wrap:wrap;align-content:space-between}html.kb #cnt{width:100%;padding-right:12px;text-align:right;color:var(--sub);font-size:14px;line-height:20px}html.kb #cnt.over{color:var(--red)}
+html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 130px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px;--min:88px}
+html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex;flex-wrap:wrap;align-content:space-between}html.kb #cnt{width:46px;padding-right:0;text-align:center;color:var(--sub);font-size:14px;line-height:44px}html.kb #cnt.over{color:var(--red)}
 html.kb #compose .tools{padding-right:4px}html.kb #compose .tools{padding-left:2px}html.kb #send{margin-left:auto;min-width:88px;padding:0 12px;white-space:nowrap}html.kb #send .busy{display:none}
 html.kb #compose textarea{min-height:var(--min);max-height:max(var(--min),calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(var(--min),calc(var(--rest) - 64px))}
 html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - var(--min) - 12px))}html.kb #compose:has(.to:not([hidden])) #as{display:none}
@@ -298,7 +306,7 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
     <input class="field" id="cwt" placeholder="注意書き（本文は隠れます）" aria-label="注意書き" hidden>
     <div class="box">
       <div class="w"><textarea id="txt" placeholder="今なにしてる？" aria-label="本文"></textarea>
-        <div><button type="button" class="tb" id="emob" aria-label="絵文字を入れる"></button><button type="button" class="tb" id="atb" aria-label="日時を決めて投稿" aria-pressed="false"></button></div></div>
+        <div><button type="button" class="tb" id="emob" aria-label="絵文字を入れる"></button><button type="button" class="tb" id="atb" aria-label="日時を決めて投稿" aria-pressed="false"></button><button type="button" class="tb" id="tagb" aria-label="お気に入りタグ"></button></div></div>
       <div id="ups" class="part" hidden></div>
       <label id="sensl" hidden><span>画像を閲覧注意にする</span><input type="checkbox" role="switch" class="sw" id="sens"></label>
       <div id="pollp" class="part" hidden></div>
@@ -331,7 +339,7 @@ const $=s=>document.querySelector(s);
 const store={get(k){try{return JSON.parse(localStorage.getItem('potsuri.'+k))}catch{return null}},
   set(k,v){try{localStorage.setItem('potsuri.'+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem('potsuri.'+k)}catch{}}};
-const ICON={mute:'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9.500l5 5M20.500 9.500l-5 5',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.700 5.700l12.600 12.600',flag:'M5 21V4M5 4.500h13l-3 4.500 3 4.500H5',filter:'M3.500 5h17l-6.500 8v6l-4-2v-4z',addu:'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2.500 21c0-5 3.500-6 7.500-6 1.500 0 3 .200 4.200.700M18.500 14v7M15 17.500h7',pin:'M9 3.500h6l-.800 6 3.300 3.500h-11l3.300-3.500zM12 13v7.500',draft:'M6 3h8.500L19 7.500V21H6zM14 3.500V8h4.500M9.500 12.500h6M9.500 16.500h4',clip:'M20 11.500l-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800',vote:'M4 5h16v3.500H4zM4 10.300h10v3.500H4zM4 15.600h13v3.500H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.300l3.500 2',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.800 3 6.200 3 8 0M9 9v.800M15 9v.800',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',down:'M5 9l7 7 7-7',check:'M4 12.500l5.500 5.500L20 7',photo:'M3 4.500h18v15H3zM6 16.500l4-5 3 3.500 2-2 3 3.500zM15.500 8.500h.01',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9h17M3.500 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.500-7.500 2.500 2.500L14 13z',warn:'M12 4L2.500 20h19zM12 10v4.500M12 17.300v.01',updown:'M8 9.500l4-4 4 4M8 14.500l4 4 4-4',link:'M10 14a4.200 4.200 0 0 0 6 0l3.500-3.500a4.200 4.200 0 0 0-6-6L12 6M14 10a4.200 4.200 0 0 0-6 0l-3.500 3.500a4.200 4.200 0 0 0 6 6L12 18',out:'M18 13v6.500H4.500V6H11M14.500 3.500h6v6M20 4l-9 9',trash:'M4 6.500h16M9 6V3.500h6V6M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',reply:'M10 5L3 12l7 6v-4c5 0 8 1 11 5 0-7-4-11-11-11z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
+const ICON={mute:'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9.500l5 5M20.500 9.500l-5 5',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.700 5.700l12.600 12.600',flag:'M5 21V4M5 4.500h13l-3 4.500 3 4.500H5',filter:'M3.500 5h17l-6.500 8v6l-4-2v-4z',addu:'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2.500 21c0-5 3.500-6 7.500-6 1.500 0 3 .200 4.200.700M18.500 14v7M15 17.500h7',pin:'M9 3.500h6l-.800 6 3.300 3.500h-11l3.300-3.500zM12 13v7.500',draft:'M6 3h8.500L19 7.500V21H6zM14 3.500V8h4.500M9.500 12.500h6M9.500 16.500h4',clip:'M20 11.500l-8.300 8.300a5 5 0 0 1-7.100-7.100l8.700-8.700a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400l7.800-7.800',vote:'M4 5h16v3.500H4zM4 10.300h10v3.500H4zM4 15.600h13v3.500H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.300l3.500 2',tag:'M9.500 4l-2 16M16.500 4l-2 16M4.500 9h16M3.500 15h16',quote:'M4 5h16v11.500h-9L6.500 20v-3.500H4zM8 9h8M8 12.500h5',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.800 3 6.200 3 8 0M9 9v.800M15 9v.800',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',down:'M5 9l7 7 7-7',check:'M4 12.500l5.500 5.500L20 7',photo:'M3 4.500h18v15H3zM6 16.500l4-5 3 3.500 2-2 3 3.500zM15.500 8.500h.01',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9h17M3.500 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.500-7.500 2.500 2.500L14 13z',warn:'M12 4L2.500 20h19zM12 10v4.500M12 17.300v.01',updown:'M8 9.500l4-4 4 4M8 14.500l4 4 4-4',link:'M10 14a4.200 4.200 0 0 0 6 0l3.500-3.500a4.200 4.200 0 0 0-6-6L12 6M14 10a4.200 4.200 0 0 0-6 0l-3.500 3.500a4.200 4.200 0 0 0 6 6L12 18',out:'M18 13v6.500H4.500V6H11M14.500 3.500h6v6M20 4l-9 9',trash:'M4 6.500h16M9 6V3.500h6V6M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',reply:'M10 5L3 12l7 6v-4c5 0 8 1 11 5 0-7-4-11-11-11z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
 const SOLID={unlock:'M5 10.500h9.500V7.300a2.700 2.700 0 0 1 5.400 0v1.900h2V7.300a4.700 4.700 0 0 0-9.400 0v3.200zM3.500 10.500h13.500v10H3.500z',pause:'M6.500 5h3.800v14H6.500zM13.700 5h3.800v14h-3.800z',play:'M7 4.500v15l12.500-7.500z',photo:'M3 4.500h18v15H3zM5.500 17h13l-4-5.500-3 3.500-2-2zM8 7a1.700 1.700 0 1 0 0 3.400A1.700 1.700 0 0 0 8 7z',mail:'M2.500 5h19v1.600L12 13 2.500 6.600zM2.500 8.700L12 15l9.500-6.300V19h-19z',clear:'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM8.700 7.300L12 10.600l3.300-3.300 1.400 1.400-3.300 3.300 3.300 3.300-1.400 1.400-3.300-3.300-3.300 3.300-1.400-1.400 3.300-3.300-3.300-3.300z',mark:'M5.500 3h13v18.500L12 16.500l-6.500 5z',user:'M12 3a4.500 4.500 0 0 0-4.500 4.800c0 2 .800 3.600 2 4.600v1.800L4 16.500V21h16v-4.500l-5.500-2.300v-1.800c1.200-1 2-2.600 2-4.600A4.500 4.500 0 0 0 12 3z',home:'M12 3L1.5 12.2h3.2V21h5.1v-5.8h4.4V21h5.1v-8.8h3.2z',bell:'M12 2.2c-.9 0-1.5.7-1.5 1.5C7.6 4.4 6 7 6 10v5l-2 2.6h16L18 15v-5c0-3-1.6-5.6-4.5-6.3 0-.8-.6-1.5-1.5-1.5zM9.6 19a2.4 2.4 0 0 0 4.8 0z',people:'M12 5a3.3 3.3 0 1 0 0 6.6A3.3 3.3 0 0 0 12 5zM6.6 19.4c0-4 2-6.4 5.4-6.4s5.4 2.4 5.4 6.4zM5 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM19 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM1 18c0-3 1.4-4.7 3.9-4.7l1.4.3A8.300 8.300 0 0 0 5 18zM23 18c0-3-1.4-4.700-3.900-4.700l-1.400.300A8.300 8.300 0 0 1 19 18z',star:'M12 2.500l2.900 6.300 6.900.800-5.100 4.700 1.400 6.800L12 17.700l-6.100 3.400 1.400-6.800-5.100-4.700 6.900-.800z',reply:'M10 4L2 11.500 10 19v-4.500c5 0 8.500 1 12 5.500 0-7.500-4.500-11.500-12-11.500z',lock:'M12 2.500a4.700 4.700 0 0 0-4.700 4.700V10H5.500v11h13V10h-1.800V7.200A4.700 4.700 0 0 0 12 2.500zM9.500 10V7.200a2.500 2.500 0 0 1 5 0V10zM12 13.500a1.500 1.500 0 0 1 .8 2.800V18.500h-1.600v-2.200a1.500 1.500 0 0 1 .8-2.800z'};
 const icon=(n,line)=>{const solid=!line&&SOLID[n];const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class',solid?'i f':'i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',solid||ICON[n]);s.append(p);return s};
 // 要素を作る。文字列は必ずテキストとして入るので、投稿内のHTMLが実行されることはない
@@ -394,7 +402,7 @@ async function allowed(what,...back){const s=S;if(s.scope?.split(' ').includes('
 $('#cf').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('#cf .btn');b.disabled=true;try{await finish($('#code').value.trim());$('#code').value=''}catch(e){showLogin(e.message)}finally{b.disabled=false}});
 $('#cancel').onclick=()=>boot();
 function addAccount(){showLogin();$('#host').value='';$('#host').placeholder='例: mstdn.jp';$('#host').focus()}
-function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','drafts','seen'])store.del(own(n));drop()}
+function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','drafts','seen','tags','react'])store.del(own(n));drop()}
 
 /* ---- ダイアログ（スマホの「戻る」で閉じる） ---- */
 let onClose=null,timer,opened=[];// opened は開いている順。投稿画面の上に確認を重ねられる
@@ -419,6 +427,7 @@ function emojify(text,emojis=[]){const map=new Map(emojis.map(e=>[e.shortcode,e]
 function rich(html,emojis,st){const doc=new DOMParser().parseFromString(html||'','text/html');
   const walk=n=>[...n.childNodes].flatMap(c=>{if(c.nodeType===3)return emojify(c.data,emojis);if(c.nodeType!==1)return[];const t=c.localName;
     if(['script','style','template','iframe','object','svg','math'].includes(t))return[];
+    if(st?.quote&&c.classList.contains('quote-inline'))return[];// 引用元は枠で出すので、本文のリンクは消す
     if(t==='br')return[h('br')];if(t==='p'||t==='blockquote'||t==='ul'||t==='ol'||t==='li'||t==='pre'||t==='code'||t==='strong'||t==='em')return[h(t,{},walk(c))];
     if(t==='span'&&c.classList.contains('invisible'))return[];
     if(t==='span'&&c.classList.contains('ellipsis'))return[...walk(c),'…'];
@@ -443,7 +452,7 @@ function preview(s){const c=s.card,u=c&&safeUrl(c.url);if(!u||!c.title||s.media_
   return h('a',{class:'pv',href:u,target:'_blank',rel:'noopener noreferrer'},im&&h('img',{src:im,alt:'',loading:'lazy'}),h('div',{},h('b',{},c.title),h('span',{},c.provider_name||host)))}
 // 自分のサーバーがプレビューを作れなかった公開の投稿は、投稿元のサーバーに聞く（ログイン情報は送らない）
 async function askCard(s){const m=/^https:\/\/([^/]+)\/users\/[^/]+\/statuses\/(\d+)$/.exec(s.uri||'');
-  if(s.card||!m||m[1]===S?.host||!['public','unlisted'].includes(s.visibility)||s.media_attachments.length||s.spoiler_text)return;
+  if(s.card||!m||m[1]===S?.host||!['public','unlisted'].includes(s.visibility)||s.media_attachments.length||s.spoiler_text||s.quote)return;
   if(![...new DOMParser().parseFromString(s.content,'text/html').links].some(a=>!/mention|hashtag/.test(a.className)&&a.rel!=='tag'))return;
   try{s.card=(await call(m[1],'/api/v1/statuses/'+m[2],{wait:8000})).d?.card||null}catch{}}
 // 画像の拡大。同じトゥートの画像を横に並べ、スワイプ（パソコンでは左右キー）で切り替える
@@ -476,35 +485,53 @@ function poll(p,emojis){if(!p)return null;const box=h('form',{class:'poll'});con
 
 // ミュート・ブロックした人（今の一覧からすぐ消すため）。データの by は、その投稿に関わる人の番号
 let away=new Set();const byOf=(...a)=>a.filter(Boolean).map(x=>x.id).join(' ');
-function wipe(id){away.add(id);document.querySelectorAll(`.st[data-by~="${CSS.escape(id)}"]:not(.focus)`).forEach(x=>x.closest('.pbox')||x.remove())}
+function wipe(id){away.add(id);document.querySelectorAll(`.qt[data-q="${CSS.escape(id)}"]`).forEach(x=>x.replaceWith(noQuote(HID)));document.querySelectorAll(`.st[data-by~="${CSS.escape(id)}"]:not(.focus)`).forEach(x=>x.closest('.pbox')||x.remove())}
 // 言葉のフィルター。どれに当たるかはサーバーが教えてくれるが、隠すのはアプリの仕事。自分の投稿は隠さない。ctx は今の場所
 function hit(w,ctx){const s=w.reblog||w;if(s.account.id===me.id)return null;const f=[...(s.filtered||[]),...(w!==s&&w.filtered||[])].map(x=>x.filter).filter(f=>f?.context?.includes(ctx)&&!(f.expires_at&&new Date(f.expires_at)<Date.now()));return f.length?{hide:f.some(x=>x.filter_action==='hide'),names:[...new Set(f.map(x=>x.title))]}:null}
 const veil=(w,f,by,make)=>{const el=h('article',{class:'st flt','data-id':(w.reblog||w).id,'data-by':by},h('button',{onclick:()=>el.replaceWith(make())},h('span',{},'フィルター: '+f.names.join('、')),h('b',{},'表示する')));return el};
 // 一覧に出す形にする。出さないものは null
-const post=(ctx,pin)=>w=>{const s=w.reblog||w;if(ctx!=='account'&&(away.has(s.account.id)||away.has(w.account.id)))return null;const f=hit(w,ctx),make=()=>card(w,false,null,pin);return f?f.hide?null:veil(w,f,byOf(s.account,w.account),make):make()};
-function card(w,focus,nt,pin){const s=w.reblog||w,a=s.account;const mine=a.id===me.id;const again=n=>card(w.reblog?{...w,reblog:n}:n,focus,nt,pin);
+const post=(ctx,pin)=>w=>{const s=w.reblog||w;if(ctx!=='account'&&(away.has(s.account.id)||away.has(w.account.id)))return null;const f=hit(w,ctx),make=()=>card(w,false,null,pin,ctx);return f?f.hide?null:veil(w,f,byOf(s.account,w.account),make):make()};
+// 引用元の枠。Mastodonは {state,quoted_status}、fedibirdは引用元の投稿がそのまま入っている。引用元の中の引用は出さない
+const HID='ミュートかブロックをした人のトゥートです',QST={pending:'引用元の人の承認を待っています',deleted:'引用元のトゥートは削除されました',revoked:'引用は取り消されました',blocked_account:HID,blocked_domain:HID,muted_account:HID};
+const noQuote=t=>h('div',{class:'qt no'},t),origin=s=>s.quote?.account?s.quote:s.quote?.quoted_status;
+function quoted(s,ctx){const q=s.quote;if(!q)return null;const o=origin(s),state=q.account?'accepted':q.state;if(state!=='accepted'||!o)return noQuote(QST[state]||'引用元のトゥートを表示できません');
+  if(away.has(o.account.id))return noQuote(HID);const a=o.account,ms=o.media_attachments||[],u=m=>safeUrl(m.preview_url)||(m.type==='image'&&safeUrl(m.url)),make=()=>{
+    const body=h('div',{},h('div',{class:'tx'},rich(o.content,o.emojis,o)),o.poll&&h('div',{class:'c'},'アンケート'),ms.length>0&&(!o.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像',loading:'lazy'}))):h('div',{class:'c'},`${ms.every(m=>m.type==='image')?'画像':'メディア'} ${ms.length}件${o.sensitive?'（閲覧注意）':''}`)),(o.quote||o.quote_id)&&h('div',{class:'c'},'引用つき'));
+    const cw=o.spoiler_text&&h('button',{class:'cw','aria-expanded':'false',onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(o.spoiler_text,o.emojis));body.hidden=!!cw;
+    return h('div',{class:'qt','data-q':a.id,role:'group','aria-label':'引用元のトゥート',onclick:e=>{if(e.target.closest('button,a'))return;e.stopPropagation();if(!String(getSelection()))thread(o)}},h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),h('button',{class:'tm','aria-label':'引用元のトゥートを開く',onclick:()=>thread(o)},ago(o.created_at))),cw,body)};
+  const f=ctx&&hit(o,ctx);if(!f)return make();if(f.hide)return noQuote('フィルターで隠しています');const v=h('div',{class:'qt no'},'フィルター: '+f.names.join('、'),h('button',{class:'plain',onclick:()=>v.replaceWith(make())},'表示する'));return v}
+// 絵文字リアクション（fedibirdなど、投稿に emoji_reactions が付いてくるサーバーだけ）。よそのサーバーの絵文字は 名前@サーバー で送る
+const rxFace=e=>{const u=safeUrl(e.static_url||e.url);return u?h('img',{class:'emo',src:u,alt:`:${e.name}:`,loading:'lazy'}):e.name};
+const rxId=e=>e.domain&&(e.url||e.static_url)?e.name+'@'+e.domain:e.name;
+function reactions(s,focus,send){const l=(s.emoji_reactions||[]).filter(e=>e.count>0);if(!l.length)return null;const n=focus||l.length<9?l.length:7;
+  return h('div',{class:'rx'},l.slice(0,n).map(e=>h('button',{'aria-pressed':String(!!e.me),'aria-label':`${e.name} ${e.count}件${e.me?'。押すと取り消し':''}`,onclick:x=>send(rxId(e),!e.me,x.currentTarget)},h('span',{},rxFace(e),h('b',{},String(e.count))))),n<l.length&&h('button',{'aria-label':'リアクションをすべて見る',onclick:()=>thread(s)},h('span',{},'+'+(l.length-n))))}
+function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account;const mine=a.id===me.id;const again=n=>card(w.reblog?{...w,reblog:n}:n,focus,nt,pin,ctx);
   const el=h('article',{class:'st'+(focus?' focus':''),'data-id':s.id,'data-by':byOf(a,w.account,nt?.actor)});el.redo=n=>el.replaceWith(again(n));
-  const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),poll(s.poll,s.emojis));const md=media(s);
+  const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),poll(s.poll,s.emojis),quoted(s,ctx));const md=media(s);
   let cw=null;if(s.spoiler_text){body.hidden=true;cw=h('button',{class:'cw','aria-expanded':'false',onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis))}
+  // 操作のあと、届いた新しい内容で描き直す。開いた注意書きと画像はそのままにする
+  const redraw=n=>{n.card||=s.card;const opened=!body.hidden;const fresh=again(n);if(s.spoiler_text&&opened)fresh.querySelector('.cw').click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);return fresh};
   const toggle=(on,off,flag,cls,ic,label,count,dis)=>h('button',{class:cls,'aria-pressed':String(!!s[flag]),'aria-label':label,disabled:dis,onclick:e=>guard(async()=>{const was=!!s[flag];const{d}=await api(`/api/v1/statuses/${s.id}/${was?off:on}`,{method:'POST'});
-      const n=d.reblog||d;n[flag]=!was;n.card||=s.card;const opened=!body.hidden;const fresh=again(n);if(s.spoiler_text&&opened)fresh.querySelector('.cw').click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);fresh.querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic,!s[flag]),count?String(count):'');
+      const n=d.reblog||d;n[flag]=!was;redraw(n).querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic,!s[flag]),count?String(count):'');
+  const send=(name,on,btn)=>guard(async()=>{const{d}=await api(`/api/v1/statuses/${s.id}/emoji_reactions/${encodeURIComponent(name)}`,{method:on?'PUT':'DELETE'});if(on)store.set(own('react'),[name,...(store.get(own('react'))||[]).filter(x=>x!==name)].slice(0,14));redraw(d.reblog||d)},btn);
+  const can=Array.isArray(s.emoji_reactions),rx=()=>can&&reactions(s,focus,send),rxB=()=>can&&h('button',{class:'rb','aria-label':'絵文字でリアクション',onclick:()=>pickEmoji(x=>send(x,true))},icon('smile'));
   const who=h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct));
   const face=h('button',{style:'align-self:start','aria-label':a.acct+'のプロフィール',onclick:()=>profile(a.id)},avatar(a));
-  const act=h('div',{class:'act'},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),!focus&&s.replies_count?String(s.replies_count):''),
+  const act=h('div',{class:'act'+(can?' five':'')},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),!focus&&s.replies_count?String(s.replies_count):''),
     s.visibility==='direct'||(s.visibility==='private'&&!mine)?h('button',{disabled:true,'aria-label':'ブーストできません'},icon('lock')):toggle('reblog','unreblog','reblogged','bt','boost','ブースト',!focus&&s.reblogs_count),
-    toggle('favourite','unfavourite','favourited','fav','star','お気に入り',!focus&&s.favourites_count),
+    toggle('favourite','unfavourite','favourited','fav','star','お気に入り',!focus&&s.favourites_count),rxB(),
     h('button',{'aria-label':'その他',onclick:e=>more(s,e.currentTarget)},icon('more')),VIS[s.visibility]&&h('small',{},VIS[s.visibility]));
   const by=pin?h('div',{class:'by'},icon('pin'),'固定されたトゥート'):w.reblog?h('div',{class:'by'},icon('boost'),h('span',{},nameOf(w.account),'がブースト')):s.in_reply_to_id&&h('div',{class:'by'},icon('reply'),h('span',{},nameOf(a),'が返信'));
   if(nt){el.classList.add('nt');if(nt.dim)el.classList.add('dim');const lock=s.visibility==='private'||s.visibility==='direct';
     const wrapB=lock&&mine&&s.visibility==='private';const bt=lock&&!wrapB?h('button',{disabled:true,'aria-label':'ブーストできません'},icon('noboost')):toggle('reblog','unreblog','reblogged','bt','boost','ブースト',s.reblogs_count);if(wrapB){bt.classList.add('lk');bt.append(icon('lock'))}
     el.append(...[nt.head,h('div',{class:'row'},h('div',{class:'faces'},face,nt.dim&&h('button',{class:'sub','aria-label':nt.actor.acct+'のプロフィール',onclick:()=>profile(nt.actor.id)},avatar(nt.actor))),
         h('div',{class:'hd'},who,h('button',{class:'tm','aria-label':'トゥートを開く',onclick:()=>thread(s)},lock&&icon('lock'),ago(s.created_at).replace(/(分|時間|日)$/,'$1前')))),
-      h('div',{class:'full'},cw,body,md,preview(s)),
-      h('div',{class:'act'},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),String(s.replies_count||0)),bt,toggle('favourite','unfavourite','favourited','fav','star','お気に入り',s.favourites_count),toggle('bookmark','unbookmark','bookmarked','bm','mark','ブックマーク'),h('button',{'aria-label':'その他',onclick:e=>more(s,e.currentTarget)},icon('more')))].filter(Boolean))}
-  else if(focus)el.append(...[by,h('div',{class:'row'},face,h('div',{class:'hd'},who)),h('div',{class:'full'},cw,body,md,preview(s)),
+      h('div',{class:'full'},cw,body,md,preview(s),rx()),
+      h('div',{class:'act'},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),String(s.replies_count||0)),bt,toggle('favourite','unfavourite','favourited','fav','star','お気に入り',s.favourites_count),toggle('bookmark','unbookmark','bookmarked','bm','mark','ブックマーク'),rxB(),h('button',{'aria-label':'その他',onclick:e=>more(s,e.currentTarget)},icon('more')))].filter(Boolean))}
+  else if(focus)el.append(...[by,h('div',{class:'row'},face,h('div',{class:'hd'},who)),h('div',{class:'full'},cw,body,md,preview(s),rx()),
     h('div',{class:'when'},new Date(s.created_at).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}),s.edited_at?'　編集済み':'',s.application?.name?'　'+s.application.name:''),
     h('div',{class:'ppl'},h('button',{disabled:!s.reblogs_count,onclick:()=>boostBy(s)},icon('boost'),`${s.reblogs_count}件のブースト`),h('button',{disabled:!s.favourites_count,onclick:()=>favBy(s)},icon('star'),`${s.favourites_count}件のお気に入り`)),act].filter(Boolean));
-  else el.append(...[by,h('div',{class:'row'},face,h('div',{},h('div',{class:'bd'},h('div',{class:'hd'},who,h('button',{class:'tm','aria-label':'トゥートを開く',onclick:()=>thread(s)},ago(s.created_at))),cw,body,md),act))].filter(Boolean));
+  else el.append(...[by,h('div',{class:'row'},face,h('div',{},h('div',{class:'bd'},h('div',{class:'hd'},who,h('button',{class:'tm','aria-label':'トゥートを開く',onclick:()=>thread(s)},ago(s.created_at))),cw,body,md,rx()),act))].filter(Boolean));
   el.addEventListener('click',e=>{if(!focus&&!e.target.closest('button,a,input,label,video,audio,form')&&!String(getSelection()))thread(s)});
   return el}
 function more(s,at){const u=safeUrl(s.url||s.uri);showMenu(at,'',[[
@@ -515,11 +542,13 @@ function more(s,at){const u=safeUrl(s.url||s.uri);showMenu(at,'',[[
   s.account.id===me.id?[item('編集する','pen',()=>edit(s))]:[item('この人をミュート','mute',()=>mute(s.account))],
   s.account.id!==me.id?[item('この人をブロック','ban',()=>block(s.account),true),item('通報する','flag',()=>report(s.account,s),true)]:[item('投稿を削除','trash',async()=>{if(await ask('この投稿を削除しますか？','削除する','元に戻せません。'))guard(async()=>{await api('/api/v1/statuses/'+s.id,{method:'DELETE'});document.querySelectorAll(`.st[data-id="${CSS.escape(s.id)}"]`).forEach(x=>x.remove());toast('削除しました')})},true)]])}
 const accRow=a=>h('button',{class:'acc',onclick:()=>profile(a.id)},avatar(a),h('div',{},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)));
-const NT={reblog:['boost','さんがあなたの投稿をブーストしました'],favourite:['star','さんがあなたの投稿をお気に入りに登録しました'],follow:['user','さんにフォローされました'],follow_request:['user','さんからフォローリクエストが届きました'],status:['bell','さんが投稿しました'],update:['pen','さんが投稿を編集しました'],emoji_reaction:['star','さんがあなたの投稿にリアクションしました']};
+const NT={reblog:['boost','さんがあなたの投稿をブーストしました'],favourite:['star','さんがあなたの投稿をお気に入りに登録しました'],follow:['user','さんにフォローされました'],follow_request:['user','さんからフォローリクエストが届きました'],status:['bell','さんが投稿しました'],update:['pen','さんが投稿を編集しました'],emoji_reaction:['smile','さんがあなたの投稿にリアクションしました'],quote:['quote','さんがあなたの投稿を引用しました'],quoted_update:['pen','さんが、あなたが引用した投稿を編集しました']};
+// 通知の見出し。リアクションは、何の絵文字かも出す
+const says=(n,tx)=>n.type==='poll'||!n.account?['アンケートが終了しました']:n.type==='emoji_reaction'&&n.emoji_reaction?.name?[...nameOf(n.account),'さんが ',rxFace(n.emoji_reaction),' でリアクションしました']:[...nameOf(n.account),tx];
 function notif(n){const a=n.account,[ic,tx]=NT[n.type]||['bell','さんからのお知らせ'];
-  const head=n.type==='mention'?null:h('div',{class:'nh '+n.type},icon(ic),h('div',{},n.type==='poll'?'アンケートが終了しました':[...nameOf(a),tx]));
+  const head=n.type==='mention'?null:h('div',{class:'nh '+n.type},icon(ic),h('div',{},says(n,tx)));
   if(a&&away.has(a.id))return null;
-  if(n.status){const f=hit(n.status,'notifications'),make=()=>card(n.status,false,{head,actor:a,dim:n.type==='favourite'||n.type==='reblog'||n.type==='emoji_reaction'});return f?f.hide?null:veil(n.status,f,byOf(a),make):make()}
+  if(n.status){const f=hit(n.status,'notifications'),make=()=>card(n.status,false,{head,actor:a,dim:n.type==='favourite'||n.type==='reblog'||n.type==='emoji_reaction'},false,'notifications');return f?f.hide?null:veil(n.status,f,byOf(a),make):make()}
   const req=n.type==='follow_request'&&a&&reqBtns(a,t=>req.replaceChildren(h('span',{},t)));
   return h('article',{class:'st nt','data-by':byOf(a)},head,a&&accRow(a),req)}
 
@@ -603,7 +632,7 @@ const MAKE={
 function listPage(title,path,empty,render=s=>card(s),sheet=false){const l=list(path,render,empty);push({title,sheet,el:h('section',{},l.el),reload:keep=>l.reload(keep)})}
 const favBy=s=>listPage('お気に入り',`/api/v1/statuses/${s.id}/favourited_by?limit=40`,'まだいません。',accRow,true);
 const boostBy=s=>listPage('ブースト',`/api/v1/statuses/${s.id}/reblogged_by?limit=40`,'まだいません。',accRow,true);
-function searchPage(){const hint=()=>h('div',{class:'note'},'人、ハッシュタグ、投稿を探せます。'),out=h('div',{},hint());const q=h('input',{class:'field',id:'q',type:'search',enterkeyhint:'search','aria-label':'検索する言葉',placeholder:'名前、#タグ、投稿のURL',autocapitalize:'off',autocomplete:'off'});let run=0,wait;
+function searchPage(){const hint=()=>h('div',{},h('div',{class:'note'},'人、ハッシュタグ、投稿を探せます。'),myTags().length>0&&h('h3',{},'お気に入りタグ'),myTags().map(x=>h('button',{class:'tag',onclick:()=>tagPage(x.name)},'#'+x.name))),out=h('div',{},hint());const q=h('input',{class:'field',id:'q',type:'search',enterkeyhint:'search','aria-label':'検索する言葉',placeholder:'名前、#タグ、投稿のURL',autocapitalize:'off',autocomplete:'off'});let run=0,wait;
   // 入力の途中でも探す。よそのサーバーまで探しに行く（resolve）のは「検索」を押したときだけ
   const find=full=>{clearTimeout(wait);const v=q.value.trim(),n=++run;if(!v){out.replaceChildren(hint());return}if(full||out.querySelector('.note'))out.replaceChildren(h('div',{class:'note'},spinner()));
     api('/api/v2/search?'+new URLSearchParams({q:v,resolve:String(!!full),limit:'20'})).then(({d})=>{if(n!==run)return;const k=[];if(d.accounts.length)k.push(h('h3',{},'人'),...d.accounts.map(accRow));if(d.hashtags.length)k.push(h('h3',{},'ハッシュタグ'),...d.hashtags.map(t=>h('button',{class:'tag',onclick:()=>tagPage(t.name)},'#'+t.name)));if(d.statuses.length)k.push(h('h3',{},'投稿'),...d.statuses.map(s=>card(s)));
@@ -621,9 +650,9 @@ let told=null,news=[],popT,ws,wsT,wsN=0,asking=null,again=false;
 const hidePop=()=>{clearTimeout(popT);try{$('#pop').hidePopover()}catch{}};
 // 新着を画面の上に数秒出す。メニューや投稿画面を開いている間は待ち、閉じてから出す
 function announce(){if(!news.length||opened.length||!S||$('#app').hidden)return;const [n]=news,more=news.length-1;news=[];if(cur()===tabs.bell&&tabs.bell.all())return;
-  const a=n.account,[ic,tx]=n.type==='mention'?['reply','さんから返信が届きました']:NT[n.type]||['bell','さんからのお知らせ'],s=n.status,doc=s&&new DOMParser().parseFromString((s.content||'').replace(/<br\s*\/?>|<\/p>/g,' '),'text/html');
+  const a=n.account,[ic,tx]=n.type==='mention'?['reply','さんから返信が届きました']:NT[n.type]||['bell','さんからのお知らせ'],s=n.status,doc=s&&new DOMParser().parseFromString((s.content||'').replace(/<br\s*\/?>|<\/p>/g,' '),'text/html');if(s?.quote)doc.querySelectorAll('.quote-inline').forEach(x=>x.remove());
   const sub=more?`ほかにも新しい通知が${more>=20?'20件以上':more+'件'}あります`:s&&(s.spoiler_text||doc.body.textContent.trim()||(s.media_attachments?.length?'画像':''));
-  hidePop();$('#pop').replaceChildren(h('button',{class:n.type,onclick:()=>{hidePop();tabs.bell?.top();if(cur()!==tabs.bell)go('bell')}},a&&h('img',{class:'pi',src:safeUrl(a.avatar_static||a.avatar),alt:''}),h('div',{},h('b',{},h('i',{style:'font-style:normal'},n.type==='poll'||!a?'アンケートが終了しました':[...nameOf(a),tx])),sub&&h('span',{},sub)),icon(ic)));
+  hidePop();$('#pop').replaceChildren(h('button',{class:n.type,onclick:()=>{hidePop();tabs.bell?.top();if(cur()!==tabs.bell)go('bell')}},a&&h('img',{class:'pi',src:safeUrl(a.avatar_static||a.avatar),alt:''}),h('div',{},h('b',{},h('i',{style:'font-style:normal'},says(n,tx))),sub&&h('span',{},sub)),icon(ic)));
   try{$('#pop').showPopover()}catch{}popT=setTimeout(hidePop,6000)}
 {let y=null;const p=$('#pop');p.addEventListener('touchstart',e=>{y=e.touches[0].clientY},{passive:true});p.addEventListener('touchmove',e=>{if(y!==null&&e.touches[0].clientY-y<-20){y=null;hidePop()}},{passive:true})}
 // 新しい通知を取りに行き、赤い印・通知の一覧・お知らせに反映する。取得中に呼ばれたら、終わってからもう一度行う
@@ -644,17 +673,22 @@ async function listen(){hangUp();if(!S||document.hidden||$('#app').hidden)return
 /* ---- アプリを閉じている間の通知（受け取るのは sw.js） ---- */
 const canPush=()=>web&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
 const tagOf=async token=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('');
-const saveS=s=>{store.set('accounts',accounts().map(a=>sid(a)===sid(s)?s:a));if(S&&sid(S)===sid(s)){S.push=s.push;store.set('session',S)}};
+const saveS=s=>{store.set('accounts',accounts().map(a=>sid(a)===sid(s)?s:a));if(S&&sid(S)===sid(s)){S.push=s.push;S.vapid=s.vapid;S.al=s.al;store.set('session',S)}};
 // 受け取り口はサーバーごとに鍵が違うので分ける。最初にオンにしたサーバーが ./ を使う
 const regScope=host=>{const first=store.get('push')||host;store.set('push',first);return first===host?'./':'./push/'+host+'/'};
 const myRegs=async()=>(await navigator.serviceWorker.getRegistrations()).filter(r=>(r.active||r.waiting||r.installing)?.scriptURL===new URL('sw.js',location.href.split(/[?#]/)[0]).href);
+// 通知の登録に使うサーバーの鍵。Mastodon 5.0からはアプリの登録（/api/v1/apps）でもらえず、サーバーの情報から取る（4.3以降にある）
+const vapidOf=host=>call(host,'/api/v2/instance',{wait:10000}).then(x=>x.d?.configuration?.vapid?.public_key||null,e=>{if(e.status===404)return null;throw e});
+// 知らせてもらう種類。増やしたら数が変わるので、前からの登録も次に開いたときに直る（s.al）
+const ALERTS=['mention','favourite','reblog','follow','follow_request','poll','status','update','quote','quoted_update','emoji_reaction'];
 async function pushOn(s){const reg=await navigator.serviceWorker.register('sw.js',{scope:regScope(s.host),updateViaCache:'none'});
   if(!reg.active)await new Promise((ok,ng)=>{const w=reg.installing||reg.waiting;const f=()=>w.state==='activated'?ok():w.state==='redundant'&&ng(fail('通知の準備ができませんでした。もう一度お試しください。'));w.addEventListener('statechange',f);f()});
+  s.vapid||=await vapidOf(s.host);if(!s.vapid)throw fail('このサーバーでは、閉じている間の通知を使えません。',0);
   const key=Uint8Array.from(atob(s.vapid.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());
   let sub=await reg.pushManager.getSubscription();const had=sub?.options?.applicationServerKey;if(had&&String(new Uint8Array(had))!==String(key)){await sub.unsubscribe();sub=null}
   sub??=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
   const P='/api/v1/push/subscription',now=await call(s.host,P,{token:s.token}).then(x=>x.d,e=>{if(e.status===404)return null;throw e});
-  if(now?.endpoint!==sub.endpoint){const{endpoint,keys}=sub.toJSON();await call(s.host,P,{method:'POST',token:s.token,json:{subscription:{endpoint,keys},data:{policy:'all',alerts:Object.fromEntries(['mention','favourite','reblog','follow','follow_request','poll','status','update'].map(t=>[t,true]))}}})}}
+  if(now?.endpoint!==sub.endpoint||s.al!==ALERTS.length){const{endpoint,keys}=sub.toJSON();await call(s.host,P,{method:'POST',token:s.token,json:{subscription:{endpoint,keys},data:{policy:'all',alerts:Object.fromEntries(ALERTS.map(t=>[t,true]))}}});s.al=ALERTS.length;saveS(s)}}
 // gone はログアウトのとき。登録はサーバー側で一緒に消える
 async function pushOff(s,gone){if(!s.push)return;if(!gone)await call(s.host,'/api/v1/push/subscription',{method:'DELETE',token:s.token});
   if(accounts().some(a=>a.push&&a.host===s.host&&sid(a)!==sid(s)))return;const scope=new URL(regScope(s.host),location.href.split(/[?#]/)[0]).href;for(const r of await myRegs())if(r.scope===scope)await(await r.pushManager.getSubscription())?.unsubscribe()}
@@ -670,15 +704,15 @@ function notifyPage(start){const s=S,on=h('input',{type:'checkbox',role:'switch'
       :no?[h('p',{},'通知が許可されていません。iPhoneの「設定」→「通知」→「fumitoot」で許可してから、アプリを開き直してください。')]
       :[h('p',{},'いいね、ブースト、返信、フォローなどを、iPhoneの通知でお知らせします。'),h('p',{},`このアカウント（@${s.me.acct}@${s.host}）だけの設定です。${s.push||s.scope?.includes('push')?'':'オンにすると、サーバーの許可画面が一度開きます。'}`)])};
   const turnOn=async()=>{on.disabled=true;try{const pm=await Notification.requestPermission();if(pm!=='granted')return;
-      if(!s.scope?.split(' ').includes('push')||!s.vapid){if(C.busy)throw fail('投稿が終わってから試してください。');await authorize(s.host,accounts().filter(a=>a.host===s.host).length>1,{want:sid(s),push:true});return}
+      if(!s.scope?.split(' ').includes('push')){if(C.busy)throw fail('投稿が終わってから試してください。');await authorize(s.host,accounts().filter(a=>a.host===s.host).length>1,{want:sid(s),push:true});return}
       await pushOn(s);s.push=true;saveS(s);toast('通知をオンにしました')}catch(e){toast(e.status!==undefined?e.message:'オンにできませんでした。もう一度お試しください。')}finally{draw()}};
   const turnOff=async()=>{on.disabled=true;try{await pushOff(s);s.push=false;saveS(s);toast('通知をオフにしました');navigator.clearAppBadge?.()?.catch(()=>{})}catch(e){toast(e.status!==undefined?e.message:'オフにできませんでした。もう一度お試しください。')}finally{draw()}};
   on.addEventListener('change',()=>on.checked?turnOn():turnOff());draw();push({title:'通知の設定',el});if(start&&canPush()){on.checked=true;turnOn()}}
 
 function tagPage(name){const l=list(`/api/v1/timelines/tag/${encodeURIComponent(name)}?limit=20`,post('public'),'このタグの投稿はありません。');push({title:'#'+name,el:h('section',{},l.el),reload:keep=>l.reload(keep)})}
 function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,el,reload:async()=>{el.replaceChildren(card(s,true),h('div',{class:'note'},spinner()));
-    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true);el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}
-      askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv'))f.append(v)})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
+    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true,null,false,'thread');el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}
+      askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv')){const x=f.querySelector('.rx');x?x.before(v):f.append(v)}})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
 // 背景画像を決めていない人には、サーバーが missing.png を返す
 const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
 const relate=(id,act,json)=>api(`/api/v1/accounts/${encodeURIComponent(id)}/${act}`,{method:'POST',json}).then(x=>x.d);
@@ -773,13 +807,35 @@ function setPoll(p){key=null;C.poll=p;const box=$('#pollp');box.hidden=!p;$('#po
 function sheet(title,...kids){const d=$('#sheet');d.setAttribute('aria-label',title);d.querySelector('h2').textContent=title;d.querySelector('.ed')?.remove();d.querySelector('.b').replaceChildren(...kids);open(d);d.scrollTop=0}
 // 絵文字はサーバー独自のもの。ふつうの絵文字はキーボードから入れられる
 const emos={};
-function pickEmoji(){const s=S,grid=h('div',{class:'emos'}),info=h('div',{class:'note'},spinner()),q=h('input',{class:'field',type:'search',placeholder:'名前で絞り込む','aria-label':'絵文字を名前で絞り込む',autocapitalize:'off',autocorrect:'off',spellcheck:'false',oninput:()=>draw()});let all=[];
-  const draw=()=>{const k=q.value.trim().toLowerCase(),l=all.filter(e=>e.shortcode.toLowerCase().includes(k));info.hidden=l.length>0;info.textContent=all.length?'見つかりませんでした。':'このサーバーには独自の絵文字がありません。';
-    grid.replaceChildren(...l.map(e=>h('button',{type:'button','aria-label':e.shortcode,onclick:()=>{onClose=()=>putEmoji(e.shortcode);close()}},h('img',{src:safeUrl(e.static_url||e.url),alt:'',loading:'lazy'}))))};
-  const find=h('div',{class:'find',style:'padding:0'},q);clearable(q,icon('search'));sheet('絵文字',find,info,grid);
-  (async()=>{try{emos[s.host]??=(await api('/api/v1/custom_emojis')).d.filter(e=>e.visible_in_picker!==false);all=emos[s.host];draw()}catch(e){info.textContent=e.message}})()}
+// put を渡すとリアクション用になり、ふつうの絵文字も選べる（検索の欄に打ち込んだものも使える）
+const FACES=[...'👍❤😂🥰😊🎉👏🙏😢😭😮😡🤔👀🔥✨💯🙌💪☕🍵🐱🐶🌸'].map(x=>x==='❤'?'❤️':x);
+const graph=new Intl.Segmenter('ja',{granularity:'grapheme'});
+function pickEmoji(put){const s=S,react=typeof put==='function',grid=h('div',{class:'emos'}),top=h('div'),info=h('div',{class:'note'},spinner()),q=h('input',{class:'field',type:'search',placeholder:react?'名前で絞り込むか、絵文字を入力':'名前で絞り込む','aria-label':'絵文字を名前で絞り込む',autocapitalize:'off',autocorrect:'off',spellcheck:'false',oninput:()=>draw()});let all=[],done=false;
+  const pick=x=>{onClose=()=>react?put(x):putEmoji(x);close()},one=x=>h('button',{type:'button','aria-label':x,onclick:()=>pick(x)},x);
+  const custom=e=>h('button',{type:'button','aria-label':e.shortcode,onclick:()=>pick(e.shortcode)},h('img',{src:safeUrl(e.static_url||e.url),alt:'',loading:'lazy'}));
+  const draw=()=>{const k=q.value.trim().toLowerCase(),typed=react?[...graph.segment(k)].map(x=>x.segment).filter(x=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(x)):[],hit=typed.length?[]:all.filter(e=>e.shortcode.toLowerCase().includes(k)),l=hit.slice(0,400);
+    if(react){const old=k?[]:(store.get(own('react'))||[]).map(x=>/^[A-Za-z0-9_]+$/.test(x)?all.find(e=>e.shortcode===x):x.includes('@')?null:x).filter(Boolean);
+      top.replaceChildren(...(typed.length?[h('div',{class:'emos'},typed.map(one))]:k?[]:[old.length>0&&h('h3',{},'最近使った絵文字'),old.length>0&&h('div',{class:'emos'},old.map(e=>typeof e==='string'?one(e):custom(e))),h('h3',{},'よく使われる絵文字'),h('div',{class:'emos'},FACES.map(one)),l.length>0&&h('h3',{},'このサーバーの絵文字')].filter(Boolean)))}
+    grid.replaceChildren(...l.map(custom));if(!done)return;info.hidden=typed.length>0||(l.length>0&&l.length===hit.length);info.textContent=hit.length>l.length?'ほかにもあります。名前で絞り込んでください。':all.length?'見つかりませんでした。':'このサーバーには独自の絵文字がありません。'};
+  const find=h('div',{class:'find',style:'padding:0'},q);clearable(q,icon('search'));sheet(react?'リアクション':'絵文字',find,top,grid,info);draw();
+  (async()=>{try{emos[s.host]??=(await api('/api/v1/custom_emojis')).d.filter(e=>e.visible_in_picker!==false);all=emos[s.host];done=true;draw()}catch(e){info.textContent=e.message}})()}
 // 前後が文字とくっつくと絵文字にならないので、空白をはさむ
 function putEmoji(c){const t=$('#txt'),a=t.selectionStart,b=t.value.slice(0,a);t.setRangeText((b&&!/\s$/.test(b)?' ':'')+`:${c}: `,a,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}));t.focus()}
+// お気に入りタグ。よく使うタグと公開範囲を、アカウント別にこの端末に登録しておく
+const myTags=()=>store.get(own('tags'))||[],ORDER=['public','unlisted','private','direct'],VNAME={unlisted:'未収載',private:'フォロワー限定'};
+const hasTag=n=>$('#txt').value.toLowerCase().split(/[\s　]+/).some(x=>x.replace(/^＃/,'#')==='#'+n.toLowerCase());
+// タグは本文の最後に入れ、カーソルは元の場所に戻す。公開範囲は、うっかり広げないよう、今よりせまくなるときだけ変える
+function putTag(x){const t=$('#txt'),at=t.selectionStart,v=$('#vis');if(!hasTag(x.name)){t.value+=' #'+x.name}
+  if(x.vis&&!v.disabled){if(ORDER.indexOf(x.vis)>ORDER.indexOf(v.value)){v.value=x.vis;drawSend();toast(`公開範囲を「${VNAME[x.vis]}」にしました`)}}
+  t.dispatchEvent(new Event('input',{bubbles:true}));t.focus();t.setSelectionRange(at,at)}
+function tagSheet(){const box=h('div'),vis=h('select',{'aria-label':'タグを入れたときの公開範囲'},[['','変えない'],...Object.entries(VNAME)].map(([k,l])=>h('option',{value:k},l)));
+  const first=$('#txt').value.match(/(?:^|\s)[#＃]([^\s#＃]+)/)?.[1],q=h('input',{class:'field',placeholder:'タグの名前','aria-label':'登録するタグの名前',maxlength:100,autocapitalize:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'done',value:first&&!myTags().some(x=>x.name.toLowerCase()===first.toLowerCase())?first:''});
+  const draw=()=>{const l=myTags();box.replaceChildren(...(l.length?l.map(x=>h('div',{class:'res tg'},h('button',{type:'button',onclick:()=>{onClose=()=>putTag(x);close()}},h('b',{},'#'+x.name),x.vis&&h('span',{},VNAME[x.vis])),
+      h('button',{type:'button','aria-label':`#${x.name} の登録を消す`,onclick:async()=>{if(await ask(`#${x.name} の登録を消しますか？`,'登録を消す')){store.set(own('tags'),myTags().filter(y=>y.name!==x.name));draw()}}},icon('trash')))):[h('div',{class:'note'},'まだ登録していません。よく使うタグを下で登録すると、押すだけで本文に入ります。')]))};
+  const add=e=>{e.preventDefault();const n=q.value.trim().replace(/^[#＃]+/,'');if(!/^[\p{L}\p{N}\p{M}_·・]+$/u.test(n)||/^\p{N}+$/u.test(n))return toast('タグには、文字、数字、「_」だけが使えます。数字だけのタグは作れません。');
+    const l=myTags(),old=l.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!store.set(own('tags'),old?l.map(x=>x===old?{name:n,vis:vis.value}:x):[...l,{name:n,vis:vis.value}]))return toast('登録できませんでした。');q.value='';vis.value='';q.blur();draw();toast(old?'登録し直しました':'登録しました')};
+  const form=h('form',{class:'form',onsubmit:add},h('h3',{},'タグを登録'),q,h('div',{class:'pr'},h('span',{},'公開範囲'),h('span',{class:'pill pop'},vis,icon('updown'))),h('p',{},'今の公開範囲より広くなることはありません。'),h('button',{class:'btn'},'登録する'));clearable(q);
+  sheet('お気に入りタグ',box,form);draw()}
 function booked(){const box=h('div',{},h('div',{class:'note'},spinner()));sheet('予約した投稿',box);
   const load=async()=>{try{const{d}=await api('/api/v1/scheduled_statuses?limit=40');d.sort((a,b)=>a.scheduled_at<b.scheduled_at?-1:1);
     box.replaceChildren(...(d.length?d.map(x=>{const n=x.media_attachments?.length;return h('div',{class:'res'},h('div',{},h('b',{},when(x.scheduled_at)),h('p',{},x.params?.text||''),n>0&&h('span',{},`画像${n}枚`)),h('button',{type:'button','aria-label':'予約を取り消す',onclick:async e=>{const b=e.currentTarget;if(await ask('この予約を取り消しますか？','予約を取り消す','書いた内容は消えます。'))guard(async()=>{await api('/api/v1/scheduled_statuses/'+x.id,{method:'DELETE'});toast('予約を取り消しました');await load()},b)}},icon('trash')))}):[h('div',{class:'note'},'予約した投稿はありません。')]))}catch(e){box.replaceChildren(h('div',{class:'note'},e.message))}};load()}
@@ -840,6 +896,7 @@ function quote(s){const a=s.account,ms=s.media_attachments||[],u=m=>m.type==='im
   const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),(s.poll?.options||[]).map(o=>h('div',{class:'c'},'○ ',emojify(o.title,s.poll.emojis||s.emojis))));
   const cw=s.spoiler_text&&h('button',{type:'button',class:'cw','aria-expanded':'false',onpointerdown:e=>e.preventDefault(),onclick:()=>{body.hidden=!body.hidden;cw.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis));body.hidden=!!cw;
   if(ms.length)body.append(!s.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像'}))):h('div',{class:'c'},`${ms.every(m=>m.type==='image')?'画像':'メディア'} ${ms.length}件${s.sensitive?'（閲覧注意）':''}`));
+  const o=origin(s);if(s.quote)body.append(h('div',{class:'c'},...(o?['引用: ',...nameOf(o.account),'　',o.spoiler_text||new DOMParser().parseFromString((o.content||'').replace(/<br\s*\/?>|<\/p>/g,' '),'text/html').body.textContent.trim().slice(0,80)]:['引用つき'])));
   return[h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)))),cw,body].filter(Boolean)}
 new ResizeObserver(()=>{const o=$('#compose .to').offsetHeight;$('#compose').style.setProperty('--to',(o&&o+12)+'px')}).observe($('#compose .to'));
 // iPhoneでは枠の中が指で動かず、後ろのタイムラインが動いてしまうので、指の動きに合わせて自分で動かす（離したあとの勢いも付ける）
@@ -873,7 +930,7 @@ $('#txt').addEventListener('input',()=>{key=null;if(!C.to&&!C.did&&!C.ed)store.s
 $('#cwt').addEventListener('input',()=>{key=null;count()});$('#vis').addEventListener('change',()=>{key=null;drawSend()});$('#lang').addEventListener('change',()=>{key=null;drawSend()});$('#at').addEventListener('input',e=>{key=null;C.at=e.target.value});$('#sens').addEventListener('change',()=>key=null);
 $('#cwb').addEventListener('click',()=>{setCw($('#cwt').hidden);key=null;count();if(!$('#cwt').hidden)$('#cwt').focus()});
 $('#drb').onclick=draftList;for(const t of['input','change','click'])$('#compose form').addEventListener(t,keepDraft);
-$('#emob').onclick=pickEmoji;$('#atb').onclick=()=>setAt(C.at==null);
+$('#emob').onclick=()=>pickEmoji();$('#tagb').onclick=tagSheet;$('#atb').onclick=()=>setAt(C.at==null);
 $('#pollb').onclick=async()=>{if(!C.poll){setPoll({opts:['',''],term:86400,multi:false});$('#pollp input').focus()}else if(!C.poll.opts.some(x=>x.trim())||await ask('アンケートをやめますか？','アンケートを消す','書いた選択肢は消えます。'))setPoll(null)};
 // 入力欄の「改行」キーで、書きかけのまま投稿されないようにする
 $('#compose').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=file],[type=checkbox])'))e.preventDefault()});
@@ -972,14 +1029,14 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
   try{const ids=[];for(const f of c.files)ids.push(await upload(f));key??=crypto.randomUUID?.()||String(Math.random())+Date.now();
     const cw=$('#cwt').hidden?'':$('#cwt').value.trim();
     const main={status:$('#txt').value,media_ids:ids,language:$('#lang').value||undefined,...(opts&&{poll:{options:opts,expires_in:c.poll.term||Math.max(300,Math.ceil((new Date(c.poll.end)-Date.now())/1000)),multiple:c.poll.multi}})};
-    if(c.ed){const{d}=await api('/api/v1/statuses/'+encodeURIComponent(c.ed.id),{method:'PUT',json:{...main,spoiler_text:cw,sensitive:!!cw||(ids.length>0&&$('#sens').checked),media_attributes:c.files.filter(f=>f.old&&f.alt!==f.was).map(f=>({id:f.mid,description:f.alt}))}});
+    if(c.ed){const{d}=await api('/api/v1/statuses/'+encodeURIComponent(c.ed.id),{method:'PUT',json:{...main,...(c.ed.quote_id&&{quote_id:c.ed.quote_id}),spoiler_text:cw,sensitive:!!cw||(ids.length>0&&$('#sens').checked),media_attributes:c.files.filter(f=>f.old&&f.alt!==f.was).map(f=>({id:f.mid,description:f.alt}))}});
       free(c.files);c.files=[];c.done=true;if(opened.at(-1)?.[0]===$('#compose')&&C===c)close();toast('編集しました');document.querySelectorAll(`.st[data-id="${CSS.escape(d.id)}"]`).forEach(x=>x.redo?.(d));return}
     const{d}=await api('/api/v1/statuses',{method:'POST',headers:{'Idempotency-Key':key},json:{...main,visibility:$('#vis').value,...(at&&{scheduled_at:at.toISOString()}),spoiler_text:cw,sensitive:!!cw||(ids.length>0&&$('#sens').checked),...(c.to&&{in_reply_to_id:c.to.id})}});
     if(c.did)dropDraft(c.did);else if(!c.to)store.del(own('draft'));free(c.files);c.files=[];c.done=true;if(opened.at(-1)?.[0]===$('#compose')&&C===c)close();toast(at?`${when(at)}に投稿するよう予約しました`:'投稿しました');
     if(at)return;if(c.to&&stack.length)cur().reload?.();else if(tabs.home){const p=tabs.home;p.list.first?p.check(true).catch(()=>{}):p.reload()}
   }catch(x){if(S)toast(x.message)}finally{c.busy=false;$('#compose .b').inert=false;drawSend();if(S)count()}});
 
-$('#compose .x').append(icon('x'));$('#sheet .x').append(icon('x'));$('#file').after(icon('clip'));$('#drb').append(icon('draft'));$('#pollb').append(icon('vote'));$('#emob').append(icon('smile'));$('#atb').append(icon('clock'));$('#lang').append(...Object.entries(LANG).map(([k,l])=>h('option',{value:k},l)));for(const i of['#host','#code','#cwt'])clearable($(i));
+$('#compose .x').append(icon('x'));$('#sheet .x').append(icon('x'));$('#file').after(icon('clip'));$('#drb').append(icon('draft'));$('#pollb').append(icon('vote'));$('#emob').append(icon('smile'));$('#atb').append(icon('clock'));$('#tagb').append(icon('tag'));$('#lang').append(...Object.entries(LANG).map(([k,l])=>h('option',{value:k},l)));for(const i of['#host','#code','#cwt'])clearable($(i));
 // キーボードが出ている間は、残った高さに合わせて入力欄の伸びを抑え、投稿ボタンが隠れないようにする
 // キーボードが出たら、見えている範囲に投稿画面を合わせる（html.kb）。前回の高さを覚えておき、開くときは先に合わせる。
 // あとから縮めると、入力欄がキーボードに隠れると見なされて、iPhoneが画面全体を大きくずらしてしまうため
@@ -1011,7 +1068,7 @@ $('#me').onclick=()=>{const d=$('#accs');d.style.setProperty('--h',$('#top').off
     h('div',{class:'ac'},h('button',{class:'go',onclick:leave(addAccount)},h('span'),h('div',{},h('b',{},'アカウントを追加'),h('span',{},'複数のアカウントを管理できます')))));
   open(d);$('#me').setAttribute('aria-expanded','true')};
 $('#accs').addEventListener('close',()=>$('#me').setAttribute('aria-expanded','false'));
-const askLogout=async()=>{if(await ask('ログアウトしますか？','ログアウト',`@${me.acct}@${S.host} の書きかけの下書きも消えます。`))C.busy?toast('投稿が終わってから試してください。'):logout()};
+const askLogout=async()=>{if(await ask('ログアウトしますか？','ログアウト',`@${me.acct}@${S.host} の下書きとお気に入りタグも消えます。`))C.busy?toast('投稿が終わってから試してください。'):logout()};
 const who=()=>`${plainName(me)}　@${me.acct}@${S.host}`,quit=()=>item('ログアウト','exit',askLogout,true);
 function accountMenu(){showMenu($('#me'),who(),[[linkItem('サーバーの設定ページを開く','out',`https://${S.host}/settings/profile`)],[quit()]])}
 $('#menuB').onclick=e=>showMenu(e.currentTarget,who(),[[item('検索','search',searchPage),item('お気に入り','star',()=>listPage('お気に入り','/api/v1/favourites?limit=20','お気に入りはまだありません。')),item('ブックマーク','mark',()=>listPage('ブックマーク','/api/v1/bookmarks?limit=20','ブックマークはまだありません。')),item('自分のプロフィール','user',()=>profile(me.id)),item('フォローリクエスト','addu',()=>reqPage()),item('フィルターとミュート','filter',filterPage),item('通知の設定','bell',()=>notifyPage())],[quit()]]);

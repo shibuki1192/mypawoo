@@ -13,7 +13,8 @@ def h4(r):
     H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}
     j=lambda d,s=200:r.fulfill(status=s,headers=H,content_type='application/json',body=json.dumps(d))
     if q.method=='OPTIONS':return r.fulfill(status=200,headers=H)
-    if p=='/api/v1/apps':state['apps'].append(json.loads(q.post_data));return j(dict(client_id='c',client_secret='s',vapid_key='BAECAw=='))
+    if p=='/api/v1/apps':state['apps'].append(json.loads(q.post_data));return j(dict(client_id='c',client_secret='s',**({} if state.get('v5') else dict(vapid_key='BAECAw=='))))
+    if p=='/api/v2/instance':return j(dict(configuration=dict(vapid=dict(public_key='BAECAw==') if state['v5']!='nokey' else {}))) if state.get('v5') else j({},404)
     if p=='/oauth/authorize':state['auth'].append(u.query);return handle(r)
     if p=='/oauth/token':state['tok']+=1;t='T%d'%state['tok'];state['users'][t]=state['who'];return j(dict(access_token=t,scope=json.loads(q.post_data)['scope']))
     if p=='/oauth/revoke':t=parse_qs(q.post_data)['token'][0];state['revoked'].append(t);state['subs'].pop(t,None);return j({})
@@ -82,4 +83,11 @@ with sync_playwright() as pw:
     g.click('#menuB');g.click('#menu >> text=ログアウト');g.click('#ask .del');g.wait_for_selector('#login:visible');until(lambda:'T3' in state['revoked']);assert not state['subs'] and g.evaluate('window.unsub')==1
     # 使えない開き方のときは、手順を出す
     g2=c.new_page();g2.add_init_script("delete window.PushManager");g2.goto(U);g2.click('#lf .btn');g2.wait_for_selector('.st');g2.click('#menuB');g2.click('#menu >> text=通知の設定');g2.wait_for_selector('.set ol');assert g2.is_disabled(SW);g2.wait_for_timeout(200);g2.screenshot(path=OUT/'p3no.png')
+    # Mastodon 5.0以降: アプリの登録で鍵がもらえないので、サーバーの情報から取る。許可画面には戻らない
+    state['v5']=1;c2=b.new_context(viewport=dict(width=393,height=852),has_touch=True,locale='ja-JP');c2.route('https://pawoo.net/**',h4);c2.route_web_socket(re.compile('^wss:'),lambda w:None);c2.add_init_script(FAKE);c2.grant_permissions(['notifications'],origin=U[:-1])
+    g=c2.new_page();g.set_default_timeout(5000);g.on('pageerror',lambda e:errs.append(str(e)));g.goto(U);g.click('#lf .btn');g.wait_for_selector('.st');assert not acct().get('vapid');n=len(state['auth']);t=acct()['token']
+    settings();state['v5']='nokey';g.click(SW);g.wait_for_selector('#toast:popover-open');until(lambda:'使えません' in g.inner_text('#toast'));assert not g.is_checked(SW)
+    state['v5']=1;g.click(SW);until(lambda:t in state['subs']);until(lambda:acct().get('push') and acct().get('vapid')=='BAECAw==');assert len(state['auth'])==n
+    # 知らせる種類が増えたら、前からの登録も一度だけ直す
+    assert state['subs'][t]['data']['alerts']['quote'] is True;state['subs'][t]['data']['alerts']={};g.evaluate("for(const k of ['session','accounts']){const v=JSON.parse(localStorage['potsuri.'+k]);[v].flat().forEach(a=>delete a.al);localStorage['potsuri.'+k]=JSON.stringify(v)}");g.reload();until(lambda:state['subs'][t]['data']['alerts'].get('emoji_reaction'))
     print('errs',errs);b.close()
