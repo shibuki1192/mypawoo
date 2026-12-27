@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     g.on('pageerror',lambda e:errs.append(str(e)));g.on('console',lambda m:m.type=='error' and errs.append(m.text))
     c.route('https://pawoo.net/**',handle);c.route('https://app.test/**',lambda r:r.fulfill(content_type='text/html',body=html))
     shot=lambda n:(g.wait_for_timeout(250),g.screenshot(path=OUT/f'{n}.png'))
-    g.goto('https://app.test/');shot('1login');g.click('#lf button');g.wait_for_selector('.st')
+    g.goto('https://app.test/');shot('1login');g.click('#lf .btn');g.wait_for_selector('.st')
     assert '?' not in g.url;g.wait_for_timeout(400);shot('2home')
     assert g.locator('#nav .new').count()==1
     A1=g.locator('.st').first;A1.locator('.fav').click();g.wait_for_selector('.st .fav[aria-pressed=true]')
@@ -103,6 +103,22 @@ with sync_playwright() as pw:
     y0=view(0);pull(-250,0);assert is_open() and num()=='2 / 3';pull(-250,0);assert num()=='3 / 3';pull(250,0);assert is_open() and num()=='2 / 3' and g.evaluate('scrollY')==y0;g.click('#view button');g.wait_for_timeout(200)
     for dx in(200,-200):view(0,100);pull(dx,0);assert not is_open(),dx
     assert not g.locator('dialog[open]').count()
+    # 部品: 押せる範囲は44以上、メニューは画面内でボタンのそば、赤い印に件数
+    g.evaluate('scrollTo(0,0)');assert g.get_attribute('#nav .new','data-n')=='5'
+    small=g.evaluate("[...document.querySelectorAll('#top button,#nav button,.act button,.btn,.pill,.seg button')].filter(e=>e.offsetParent&&(e.offsetWidth<44||e.offsetHeight<(e.closest('.seg')?40:44))).map(e=>e.outerHTML.slice(0,80))");assert not small,small
+    def menu(sel,i=0):
+        g.locator(sel).nth(i).click();g.wait_for_timeout(250);b=g.locator('#menu').bounding_box();assert b['x']>=8 and b['x']+b['width']<=382 and b['y']>=12 and b['y']+b['height']<=832,b;shot('22menu%d'%i);g.mouse.click(385,5);g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
+    menu('#menuB');menu('.st [aria-label=その他]',0);menu('.st [aria-label=その他]',3)
+    # 書きかけの返信は、閉じる前に確認する。キャンセルなら残り、破棄なら閉じる。文字だけの新規投稿は確認しない
+    g.locator('.st[data-id="100"] [aria-label=返信]').click();g.type('#txt','途中');g.click('#compose .x');g.wait_for_selector('#ask .del');shot('23ask');g.click('#ask [data-close]');g.wait_for_timeout(200);assert g.locator('#compose[open]').count()==1 and '途中' in g.input_value('#txt') and not g.locator('#ask[open]').count()
+    g.click('#cwb');assert g.is_visible('#cwt') and g.get_attribute('#cwb','aria-pressed')=='true';g.fill('#cwt','注意');shot('24reply');g.click('#compose .cl button');assert g.input_value('#cwt')=='' and not g.is_visible('#compose .cl button')
+    g.go_back();g.click('#ask .del');g.wait_for_timeout(300);assert not g.locator('dialog[open]').count() and g.locator('#me').is_visible()
+    # 投稿画面は上の部分を下に引くと閉じる
+    g.click('.toot');g.wait_for_timeout(300);hy=60
+    for t,y in[('touchStart',hy)]+[('touchMove',hy+i*20) for i in range(1,11)]+[('touchEnd',None)]:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if y is None else [dict(x=195,y=y)]));g.wait_for_timeout(16)
+    g.wait_for_timeout(400);assert not g.locator('dialog[open]').count()
+    # 検索は入力の途中でも結果が出る
+    g.click('#menuB');g.click('#menu button:text("検索")');g.fill('#q','雨');g.wait_for_selector('.tag');assert 'resolve=false' in [x[2] for x in log if isinstance(x,tuple) and x[1]=='/api/v2/search'][-1];g.click('.find .cl button');assert g.locator('.tag').count()==0;g.click('#back');g.wait_for_timeout(300)
     g.locator('.st[data-id="200"] [aria-label=その他]').click();g.click('text=投稿を削除');g.click('text=削除する');g.wait_for_selector('.st[data-id="200"]',state='detached')
     g.click('#menuB');g.click('#menu button:text("検索")');g.wait_for_selector('#q');g.fill('#q','雨');g.press('#q','Enter');g.wait_for_selector('.tag');shot('9search');g.click('.tag');g.wait_for_timeout(300);assert g.inner_text('#top h1')=='#雨'
     g.click('[data-t=home]');g.wait_for_timeout(300);g.locator('.st .tm').first.click();g.wait_for_selector('.focus');g.click('[data-t=local]');g.wait_for_timeout(400);g.locator('main section:not([hidden]) .st .tm').first.click();g.wait_for_selector('.focus');g.click('#done');g.wait_for_timeout(300);assert g.locator('#me').is_visible() and g.get_attribute('[data-t=local]','aria-current')=='page'
@@ -111,5 +127,5 @@ with sync_playwright() as pw:
     g.click('[data-t=home]');n=g.locator('.st').count();posted.insert(0,st(300));g.evaluate('scrollTo(0,0)');g.click('#live');g.click('#live');g.wait_for_selector('.st[data-id="300"]')
     posted.insert(0,st(301));g.click('#live');g.click('#reload');g.wait_for_selector('.st[data-id="301"]');g.wait_for_function("!document.querySelector('#reload').disabled");g.wait_for_timeout(300)
     g.emulate_media(color_scheme='dark');shot('11dark');print('wide',g.evaluate('document.documentElement.scrollWidth'))
-    g.reload();g.wait_for_selector('.st');g.click('#menuB');g.click('#menu >> text=ログアウト');g.locator('#ask .btn').click();g.wait_for_selector('#login:visible');print(g.evaluate('Object.keys(localStorage)'))
+    g.reload();g.wait_for_selector('.st');g.click('#menuB');g.click('#menu >> text=ログアウト');g.click('#ask .del');g.wait_for_selector('#login:visible');print(g.evaluate('Object.keys(localStorage)'))
     print('pwn',g.evaluate('window.pwn'));print([l for l in log if isinstance(l,dict)],any('revoke' in str(l) for l in log));print('errs',errs);b.close()
