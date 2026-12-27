@@ -227,13 +227,14 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #top>div>#me svg{width:14px;height:14px;color:var(--sub);flex:none}
 @media(max-width:600px){#compose,#sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none;border-radius:28px 28px 0 0}#sheet{height:calc(100dvh - env(safe-area-inset-top) - 34px)}}
 /* iPhoneでキーボードが出ている間は、画面を見えている範囲（上端 --vt、高さ --vv）にぴったり合わせる。iPhoneが画面をずらしても付いていく。
-   投稿ボタンは上の右に移し、余った高さは返信する元のトゥートに使う。140px は見出し・帯・余白の合計、74px は入力欄2行分 */
+   高さを節約するため、投稿ボタンは帯の右端に、残り文字数は絵文字の下に移す。余った高さは返信する元のトゥートに使う。130px は見出し・帯・余白の合計、--min は入力欄の高さ（3行。注意書きがあるときは2行） */
 html.kb :is(#compose,#sheet){--gap:calc(env(safe-area-inset-top) + 10px);inset:calc(var(--vt) + var(--gap)) 0 auto;height:calc(var(--vv) - var(--gap));box-shadow:0 200px 0 var(--bg),0 400px 0 var(--bg),0 600px 0 var(--bg)}
 html.kb :is(#compose,#sheet) header{padding:4px 12px}html.kb #compose .b{padding-bottom:8px}html.kb #sheet .b{padding-bottom:24px}
-html.kb #compose{--rest:calc(var(--vv) - env(safe-area-inset-top) - 140px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px}
-html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex}
-html.kb #compose textarea{min-height:74px;max-height:max(74px,calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(74px,calc(var(--rest) - 64px))}
-html.kb #compose .to{padding-block:8px;max-height:max(72px,calc(var(--rest) - 86px))}html.kb #compose:has(.to:not([hidden])) #as{display:none}
+html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 130px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px;--min:74px}
+html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex;flex-wrap:wrap;align-content:space-between}html.kb #cnt{width:100%;padding-right:12px;text-align:right;color:var(--sub);font-size:14px;line-height:20px}html.kb #cnt.over{color:var(--red)}
+html.kb #compose .tools{padding-right:4px}html.kb #send{margin-left:auto;min-width:96px;padding:0 12px;white-space:nowrap}
+html.kb #compose textarea{min-height:var(--min);max-height:max(var(--min),calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(var(--min),calc(var(--rest) - 64px))}
+html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - var(--min) - 12px))}html.kb #compose .to .av{width:20px;height:20px;border-radius:3px}html.kb #compose .to .hd{margin-bottom:3px}html.kb #compose:has(.to:not([hidden])) #as{display:none}
 @media(prefers-reduced-transparency:reduce){#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 #pop{position:fixed;inset:calc(env(safe-area-inset-top) + 8px) 8px auto;margin:0 auto;width:auto;max-width:480px;border:0;padding:0;border-radius:22px;color:var(--ink);background:var(--soft);box-shadow:0 8px 28px #0009;touch-action:none}
 #pop:popover-open{animation:popin .25s ease-out}@keyframes popin{from{transform:translateY(-120%)}}@media(prefers-reduced-motion:reduce){#pop:popover-open{animation:none}}
@@ -727,7 +728,7 @@ let guess=0;const narrow=matchMedia('(max-width:600px)');
 function fit(){const v=window.visualViewport;if(!v)return;const el=document.documentElement,r=el.style;let vh=v.height*v.scale,vt=v.offsetTop,kb=innerHeight-vh;
   if(kb>120){guess=0;if(narrow.matches&&store.get('kb')!==Math.round(kb))store.set('kb',Math.round(kb))}else if(guess){kb=guess;vh=innerHeight-kb;vt=0}
   const on=kb>120&&narrow.matches;r.setProperty('--vv',vh+'px');r.setProperty('--vt',vt+'px');r.setProperty('--kb',Math.max(0,innerHeight-vt-vh)+'px');
-  if(on!==el.classList.contains('kb')){el.classList.toggle('kb',on);(on?$('#compose header'):$('#compose .b')).append($('#send'));if(on)$('#compose').scrollTop=0}}
+  if(on!==el.classList.contains('kb')){el.classList.toggle('kb',on);$(on?'#compose .w>div':'#compose .tools').append($('#cnt'));$(on?'#compose .tools':'#compose .b').append($('#send'));if(on)$('#compose').scrollTop=0}}
 function expectKb(){const k=store.get('kb');if(!(k>120&&k<innerHeight*.7&&narrow.matches&&matchMedia('(pointer:coarse)').matches))return;guess=k;fit();setTimeout(()=>{guess=0;fit()},1200)}
 if(window.visualViewport){for(const t of['resize','scroll'])visualViewport.addEventListener(t,fit);document.addEventListener('focusin',()=>[100,350,700].forEach(t=>setTimeout(fit,t)));fit()}
 // 投稿画面は上の部分を下に引いて閉じられる

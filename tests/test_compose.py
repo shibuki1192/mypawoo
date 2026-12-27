@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click();wait();return g.inner_text('#compose .to')
     x=reply(50);assert 'これ使えませんか？' in x and '@hana' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
     def fits(vv):
-        KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and max(N['y']+N['height'],X['y']+X['height'])<=vv,(vv,H,Q,X,N)
+        KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and X['y']+X['height']<=vv and N['y']>=box('#txt')['y']+box('#txt')['height'] and N['x']+N['width']<=X['x']+X['width'] and box('#txt')['height']>=100,(vv,H,Q,X,N)
     fits(510);g.fill('#txt','@hana '+'長い文\n'*40);fits(510);g.fill('#txt','@hana はい');g.click('#send');wait();assert sent.pop()['in_reply_to_id']=='50'
     reply(49);assert g.locator('#compose .to .im img').count()==2;shot('c10long');fits(510);shot('c11longkb');assert g.evaluate("(()=>{const q=document.querySelector('#compose .to');q.scrollTop=9999;return q.scrollTop>0})()");g.click('#compose .x');wait()
     x=reply(48);assert 'かくれた' not in x and 'ネタバレ' in x and not g.locator('#compose .to .im').count();KB(510);shot('c12cw');N=box('#send');assert N['y']+N['height']<=510,N;g.click('#compose .to .cw');assert 'かくれた本文' in g.inner_text('#compose .to') and '閲覧注意' in g.inner_text('#compose .to');g.click('#compose .x');wait()
@@ -81,11 +81,12 @@ with sync_playwright() as pw:
     fits(367);shot('c13real');assert g.evaluate("(()=>{const q=document.querySelector('#compose .to'),c=document.querySelector('#compose');return q.scrollHeight<=q.clientHeight&&c.scrollHeight<=c.clientHeight})()");assert not small(),small()
     # iPhoneが画面をずらしても（offsetTop）、見えている範囲に付いていく。戻れば戻る
     PAN=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'offsetTop',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('scroll'))}",v),wait())
+    n0=box('#cnt');assert n0['y']>box('#emob')['y']+40 and n0['y']+n0['height']<=box('#compose .tools')['y'],n0
     PAN(226);H=box('#compose header');N=box('#send');assert 226<=H['y']<=240 and N['y']+N['height']<=226+367,(H,N);PAN(0);assert box('#compose header')['y']<20
     KB(793);N=box('#send');X=box('#compose .box');assert N['y']>=X['y']+X['height'] and g.is_visible('#as');g.click('#compose .x');wait()
     # 新しい投稿でも、長い文のまま投稿ボタンが見える
-    g.click('.toot');g.fill('#txt','長い文\n'*40);KB(367);N,X=box('#send'),box('#compose .box');assert N['y']+N['height']<=367 and X['y']+X['height']<=367 and g.is_visible('#as'),(N,X);shot('c14newkb');g.fill('#txt','');g.click('#compose .x');wait()
-    reply(49);fits(367);assert box('#compose .to')['height']>=135,box('#compose .to');shot('c15long')
+    g.click('.toot');g.fill('#txt','長い文\n'*40);KB(367);N,X=box('#send'),box('#compose .box');assert N['y']+N['height']<=367 and X['y']+X['height']<=367 and g.is_visible('#as'),(N,X);shot('c14newkb');g.evaluate("(b=>{b.dataset.t=b.innerHTML;b.innerHTML='<span class=spinner></span>投稿中…'})(document.querySelector('#send'))");assert box('#send')['x']+box('#send')['width']<=X['x']+X['width'] and g.evaluate("(t=>t.scrollWidth<=t.clientWidth)(document.querySelector('#compose .tools'))");shot('c18busy');g.evaluate("(b=>{b.innerHTML=b.dataset.t})(document.querySelector('#send'))");g.fill('#txt','');g.click('#compose .x');wait()
+    reply(49);fits(367);assert box('#compose .to')['height']>=120,box('#compose .to');shot('c15long')
     # 元のトゥートは指で動かせて、最後まで読める。どこを動かしても後ろは動かない（動かせる所がなければ指の動きを止める）
     cdp=c.new_cdp_session(g);g.evaluate("window.mv=[];addEventListener('touchmove',e=>mv.push(e.defaultPrevented))")
     def drag(sel,d,ms=16):
