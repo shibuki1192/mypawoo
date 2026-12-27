@@ -63,6 +63,21 @@ with sync_playwright() as pw:
     shut();assert g.input_value('#txt')=='まだ保存しない';leave();ans('破棄する');new();assert g.input_value('#txt')=='';leave()
     # 注意書きつきの新しい投稿を破棄しても、下書きは増えない
     new();g.fill('#txt','あ');g.click('#cwb');g.fill('#cwt','い');g.click('#compose .x');wait();g.click('#ask .del');wait();assert D()==[] and not g.locator('dialog[open]').count()
+    # 左スワイプ: 途中で離すと「削除」が出る。ほかの所や行に触れると閉じる。縦や右に動かしても出ない。「削除」か大きなスワイプで消える
+    g.evaluate("localStorage['potsuri.drafts:pawoo.net/1']=JSON.stringify(['いち','に','さん','よん'].map((t,i)=>({text:t,cw:null,vis:'private',lang:'ja',poll:null,to:null,id:'s'+i,at:Date.now()-i})))")
+    def drag(i,dx,dy=0):
+        b=g.locator('.dr').nth(i).bounding_box();x,y=b['x']+(b['width']-20 if dx<0 else 20),b['y']+30;P=lambda t,k=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if k is None else [dict(x=x+dx*k,y=y+dy*k)]))
+        P('touchStart',0)
+        for k in range(1,11):P('touchMove',k/10);g.wait_for_timeout(16)
+        P('touchEnd');g.wait_for_timeout(500)
+    cuts=lambda:g.locator('.cut:visible').count();new();lst();assert cuts()==0
+    drag(0,-20);assert cuts()==0;drag(0,60);assert cuts()==0;drag(0,-10,60);assert cuts()==0 and len(D())==4
+    drag(0,-90);assert cuts()==1 and len(D())==4 and g.locator('#sheet[open]').count();assert not small(),small();shot('d8swipe')
+    drag(1,-90);assert cuts()==1;g.touchscreen.tap(100,box('.dr >> nth=1')['y']+30);wait();assert cuts()==0 and g.locator('#sheet[open]').count() and len(D())==4
+    drag(1,-90);drag(1,60);assert cuts()==0;drag(1,-90);g.touchscreen.tap(*(lambda b:(b['x']+b['width']/2,b['y']+b['height']/2))(box('.cut:visible')));g.wait_for_timeout(500);assert texts()==['いち','さん','よん'],texts()
+    drag(0,-300);assert texts()==['さん','よん'],texts();g.touchscreen.tap(100,box('.dr >> nth=0')['y']+30);wait();assert g.input_value('#txt')=='さん'
+    # 編集中のものをスワイプで消しても、書いた文字は手元に残る。編集モードではスワイプしない
+    lst();g.click('#sheet .ed');drag(0,-300);assert len(D())==2;g.click('#sheet .ed');drag(0,-300);assert texts()==['よん'];shut();assert g.input_value('#txt')=='さん';leave();ans('破棄する')
     # 保存できないとき（容量切れ）は知らせて、書いたものを残す
     new();g.fill('#txt','あ');g.evaluate("Storage.prototype.setItem=()=>{throw 1};0");lst();g.click('.keep');wait();assert '保存できません' in g.inner_text('#toast');shut();assert g.input_value('#txt')=='あ'
     assert g.evaluate('document.documentElement.scrollWidth')==393

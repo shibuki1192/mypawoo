@@ -196,6 +196,8 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 /* 下書きの一覧 */
 #sheet .ed{justify-self:end;min-width:44px;height:44px;padding:0 8px;color:var(--link);font-weight:600}#sheet .keep{width:100%;margin-bottom:6px}
 .dr{display:grid;grid-template-columns:1fr;border-bottom:1px solid var(--line)}.dr.on{grid-template-columns:1fr 44px;gap:8px}.dr>button{min-height:64px;padding:10px 0;text-align:left}.dr>.del{display:grid;place-items:center;color:var(--red)}
+/* 左にスワイプすると、右から赤い「削除」が出る */
+.dr{position:relative;overflow:hidden}.dr>.row1{position:relative;background:var(--bg);touch-action:pan-y}.dr>.cut{position:absolute;inset:0 0 0 auto;min-width:80px;padding:0;background:var(--badge);color:#fff;font-size:15px;font-weight:600;text-align:center}
 .dr p{margin:0;font-size:14px;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.dr .m{display:flex;gap:10px;margin-top:4px;font-size:13px;line-height:18px;color:var(--sub)}.dr .m b{color:var(--link);font-weight:600}.dr .m time{margin-left:auto}
 #compose label{cursor:pointer}
 #sensl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px;border-top:1px solid var(--line)}
@@ -711,13 +713,29 @@ async function askLeave(){const c=C,img=c.files.length>0,redo=c.did&&changed()&&
     :await ask(redo?'書き直した内容を破棄しますか？':'書きかけの内容を破棄しますか？','破棄する',note+(redo?'破棄すると、下書きは開いたときの内容に戻ります。':''),(redo||written())&&'下書きに保存');
   if(!ok||C!==c)return;if(ok==='alt'){if(!(c.did?keepDraft():saveDraft()))return}else if(redo)undoDraft();
   c.done=true;close();if(ok==='alt')toast('下書きに保存しました')}
+// 一覧の行を左にスワイプすると「削除」を出す。途中で離すと出たまま、大きく（幅の6割）動かすとそのまま削除。
+// 出ている間に行を押すか、ほかの所に触れると閉じる
+let shut=null;
+function swipe(row,front,del){let from=null,x=0,base=0,gone=false;const W=80;
+  const cut=h('button',{type:'button',class:'cut',hidden:true,onclick:()=>end()},'削除');row.append(cut);
+  const move=(v,slow)=>{x=v;front.style.transition=cut.style.transition=slow?'transform .2s,width .2s':'none';front.style.transform=v?`translateX(${v}px)`:'';cut.style.width=-v+'px';if(v)cut.hidden=false};
+  const back=()=>{move(0,true);if(shut===back)shut=null;setTimeout(()=>{if(!x)cut.hidden=true},200)};back.row=cut;
+  const end=()=>{if(gone)return;gone=true;shut=null;move(-row.offsetWidth,true);setTimeout(del,200)};
+  front.addEventListener('click',e=>{if(x||gone){e.stopImmediatePropagation();back()}},true);
+  row.addEventListener('touchstart',e=>{from=gone||e.touches.length>1?null:{x:e.touches[0].clientX,y:e.touches[0].clientY,on:false};base=x},{passive:true});
+  row.addEventListener('touchmove',e=>{if(!from)return;const dx=e.touches[0].clientX-from.x,dy=e.touches[0].clientY-from.y;
+    if(!from.on){if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;if(e.touches.length>1||!e.cancelable||Math.abs(dy)>=Math.abs(dx)||(dx>0&&!base)){from=null;return}from.on=true}
+    e.preventDefault();move(Math.max(-row.offsetWidth,Math.min(0,base+dx)))},{passive:false});
+  const up=e=>{if(!from?.on){from=null;return}from=null;if(e.type==='touchend'&&-x>row.offsetWidth*.6)end();else if(-x>W/2&&(!base||x<=base)){move(-W,true);shut=back}else back()};
+  row.addEventListener('touchend',up);row.addEventListener('touchcancel',up)}
+document.addEventListener('touchstart',e=>{if(shut&&!e.target.closest('.dr')?.contains(shut.row))shut()},{passive:true,capture:true});
 function draftList(){let edit=false;const box=h('div'),ed=h('button',{type:'button',class:'ed',onclick:()=>{edit=!edit;draw()}});
-  const draw=()=>{const l=drafts();if(!l.length)edit=false;ed.hidden=!l.length;ed.textContent=edit?'完了':'編集';
+  const cut=d=>{dropDraft(d.id);if(d.id===C.did){C.did=null;C.text=C.cw='';if(!C.to&&!store.get(own('draft')))store.set(own('draft'),$('#txt').value)}draw()};
+  const draw=()=>{shut=null;const l=drafts();if(!l.length)edit=false;ed.hidden=!l.length;ed.textContent=edit?'完了':'編集';
     box.replaceChildren(...[!C.did&&written()&&h('button',{type:'button',class:'pill keep',onclick:()=>{if(saveDraft()){draw();toast('下書きに保存しました')}}},icon('draft'),'今の内容を下書きに保存'),
-      ...l.map(d=>h('div',{class:'dr'+(edit?' on':'')},h('button',{type:'button',disabled:edit,style:edit&&'opacity:1',onclick:e=>useDraft(d,e.currentTarget)},h('p',{},d.text.trim()||d.cw||d.poll?.opts.filter(x=>x.trim()).join('、')||''),
+      ...l.map(d=>{const row=h('div',{class:'dr'+(edit?' on':'')},h('button',{type:'button',class:'row1',disabled:edit,style:edit&&'opacity:1',onclick:e=>useDraft(d,e.currentTarget)},h('p',{},d.text.trim()||d.cw||d.poll?.opts.filter(x=>x.trim()).join('、')||''),
         h('div',{class:'m'},d.id===C.did&&h('b',{},'編集中'),d.to&&h('span',{},'返信'),d.cw&&h('span',{},'CW'),d.poll&&h('span',{},'アンケート'),h('time',{},when(d.at)))),
-        edit&&h('button',{type:'button',class:'del','aria-label':'下書きを消す',onclick:async()=>{if(!await ask('この下書きを消しますか？','下書きを消す'))return;dropDraft(d.id);
-          if(d.id===C.did){C.did=null;C.text=C.cw='';if(!C.to&&!store.get(own('draft')))store.set(own('draft'),$('#txt').value)}draw()}},icon('trash')))),
+        edit&&h('button',{type:'button',class:'del','aria-label':'下書きを消す',onclick:async()=>{if(await ask('この下書きを消しますか？','下書きを消す'))cut(d)}},icon('trash')));if(!edit)swipe(row,row.firstChild,()=>cut(d));return row}),
       !l.length&&h('div',{class:'note'},'保存した下書きはありません。')].filter(Boolean))};
   sheet('下書き',box);$('#sheet header').append(ed);draw()}
 // 下書きを開く。今書いているものは、消えないように先に下書きへ入れる
