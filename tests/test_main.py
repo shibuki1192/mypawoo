@@ -52,6 +52,7 @@ def handle(r):
     if re.match(r'/api/v1/statuses/\d+$',p):return j({} if q.method=='DELETE' else st(int(p.split('/')[-1])))
     if re.match(r'/api/v1/accounts/\d+$',p):return j(B)
     if p.endswith('/revoke'):return j({})
+    if 'pinned' in qs or p.endswith('/relationships'):return j([])
     if p=='/api/v1/accounts/2/statuses' and hang and ('only_media' in qs or qs['limit']==['40']):
         if 'only_media' in qs:return j({},503) if hang==['err'] else None  # 返事をしない
         n=int(qs.get('max_id',['1000'])[0]);has=hang[0]

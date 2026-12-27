@@ -39,6 +39,6 @@ with sync_playwright() as pw:
     # ほかのタブとプロフィールでも使える。トゥート画面では使わない
     for t,p in(('local','/api/v1/timelines/public'),('bell','/api/v1/notifications'),('dm','/api/v1/conversations')):
         g.click(f'[data-t={t}]');g.wait_for_selector('main section:not([hidden]) .st');g.wait_for_timeout(300);n=asked(p);drag(0,150,'p3'+t);g.wait_for_timeout(200);idle();assert asked(p)>n,t;assert g.locator('main section:not([hidden]) .st').count()
-    g.click('[data-t=home]');g.wait_for_timeout(300);g.evaluate('scrollTo(0,0)');g.locator('.st .av').first.click();g.wait_for_selector('.prof h2');g.wait_for_timeout(300);p='/api/v1/accounts/2/statuses';n=asked(p);drag(0,150);g.wait_for_timeout(200);idle();assert asked(p)==n+1 and g.locator('.prof h2').count()==1
+    g.click('[data-t=home]');g.wait_for_timeout(300);g.evaluate('scrollTo(0,0)');g.locator('.st .av').first.click();g.wait_for_selector('.prof h2');g.wait_for_timeout(300);p='/api/v1/accounts/2/statuses';n=asked(p);drag(0,150);g.wait_for_timeout(200);idle();assert asked(p)==n+2 and g.locator('.prof h2').count()==1
     g.click('#back');g.wait_for_timeout(300);g.locator('.st .tm').first.click();g.wait_for_selector('.focus');g.wait_for_timeout(300);g.evaluate('scrollTo(0,0)');drag(0,150);g.wait_for_timeout(100);assert H()==0
     print('errs',errs);b.close()
