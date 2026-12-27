@@ -127,6 +127,7 @@ dialog::backdrop{background:#0b0a1cb0}
 #compose .tools{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 #compose .tools label{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer}
 #compose select{width:auto}
+#as{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--sub)}#as span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#as img{width:26px;height:26px;border-radius:4px;object-fit:cover}
 #cnt{margin-left:auto;font-variant-numeric:tabular-nums}#cnt.over{color:var(--pink);font-weight:700}
 .up{display:grid;grid-template-columns:64px 1fr 44px;gap:10px;align-items:center}
 .up img{width:64px;height:64px;object-fit:cover;border-radius:6px}
@@ -138,6 +139,7 @@ dialog::backdrop{background:#0b0a1cb0}
 #view button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1}
 #view p{position:fixed;inset:auto 0 0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#000a;font-size:14px;max-height:30vh;overflow:auto}
 #ask .b,#menu .b{padding:22px 20px;display:grid;gap:12px}
+.accs>button:not(.plain){display:grid;grid-template-columns:42px 1fr 24px;gap:10px;align-items:center;text-align:left;min-height:52px;font-size:15px;line-height:20px}.accs .av{width:42px;height:42px}.accs b,.accs span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.accs span{color:var(--sub);font-size:13px}.accs svg{color:var(--link)}#top>div>#me svg{width:14px;height:14px;color:var(--sub);flex:none}
 #ask p{margin:0}#ask .b div{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:600px){#compose{margin:0 auto;border-radius:0 0 14px 14px;padding-top:env(safe-area-inset-top)}}
 #toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;z-index:20;width:max-content;max-width:calc(100% - 32px);border:0;margin:0;inset-block-start:auto}
@@ -157,12 +159,12 @@ dialog::backdrop{background:#0b0a1cb0}
     <h1>pawoo</h1><p>自分用の非公式アプリです。</p>
     <div class="err" role="alert" hidden></div>
     <form id="lf"><label for="host">サーバー</label><input class="field" id="host" value="pawoo.net" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="btn">ログインへ進む</button></form>
-    <form id="cf" hidden><p>1. 認証ページを開いて許可します。<br>2. 表示されたコードを下に貼り付けます。</p><a class="btn" id="authlink" target="_blank" rel="noopener noreferrer">認証ページを開く</a><label for="code" style="margin-top:16px">認証コード</label><input class="field" id="code" autocomplete="off" required><button class="btn">ログイン</button></form>
+    <button class="plain" id="cancel" style="width:100%;margin-top:8px" hidden>やめる</button><form id="cf" hidden><p>1. 認証ページを開いて許可します。<br>2. 表示されたコードを下に貼り付けます。</p><a class="btn" id="authlink" target="_blank" rel="noopener noreferrer">認証ページを開く</a><label for="code" style="margin-top:16px">認証コード</label><input class="field" id="code" autocomplete="off" required><button class="btn">ログイン</button></form>
   </div>
 </div>
 
 <div id="app" hidden>
-  <header id="top"><div><button id="menuB" aria-label="メニュー"></button><button id="back" aria-label="戻る" hidden></button><button id="me" aria-label="自分のプロフィール"></button><h1 hidden></h1><button id="done" hidden>完了</button><button id="live"></button><button id="reload" aria-label="更新" hidden></button></div></header>
+  <header id="top"><div><button id="menuB" aria-label="メニュー"></button><button id="back" aria-label="戻る" hidden></button><button id="me" aria-label="アカウントを切り替える"></button><h1 hidden></h1><button id="done" hidden>完了</button><button id="live"></button><button id="reload" aria-label="更新" hidden></button></div></header>
   <main id="main"></main>
   <nav id="nav" aria-label="メニュー"><div></div></nav>
 </div>
@@ -170,7 +172,7 @@ dialog::backdrop{background:#0b0a1cb0}
 <dialog id="compose" aria-label="投稿"><form>
   <header><button type="button" class="plain" data-close>閉じる</button><button class="btn" id="send">投稿する</button></header>
   <div class="b">
-    <div class="to" hidden></div>
+    <div class="to" hidden></div><div id="as"></div>
     <input class="field" id="cwt" placeholder="注意書き（本文は隠れます）" aria-label="注意書き" hidden>
     <textarea id="txt" placeholder="いま、どうしてる？" aria-label="本文"></textarea>
     <div id="ups" style="display:grid;gap:8px"></div>
@@ -195,7 +197,7 @@ const $=s=>document.querySelector(s);
 const store={get(k){try{return JSON.parse(localStorage.getItem('potsuri.'+k))}catch{return null}},
   set(k,v){try{localStorage.setItem('potsuri.'+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem('potsuri.'+k)}catch{}}};
-const ICON={photo:'M3 4.500h18v15H3zM6 16.500l4-5 3 3.500 2-2 3 3.500zM15.500 8.500h.01',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9h17M3.500 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.500-7.500 2.500 2.500L14 13z',sliders:'M3 6h9M17 6h4M14.500 3.500v5M3 12h3M11 12h10M8.500 9.500v5M3 18h11M19 18h2M16.500 15.500v5',pause:'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM10 9v6M14 9v6',play:'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM10 8.500l6 3.500-6 3.500z',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',reply:'M10 5L3 12l7 6v-4c5 0 8 1 11 5 0-7-4-11-11-11z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
+const ICON={down:'M5 9l7 7 7-7',check:'M4 12.500l5.500 5.500L20 7',photo:'M3 4.500h18v15H3zM6 16.500l4-5 3 3.500 2-2 3 3.500zM15.500 8.500h.01',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9h17M3.500 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.500-7.500 2.500 2.500L14 13z',sliders:'M3 6h9M17 6h4M14.500 3.500v5M3 12h3M11 12h10M8.500 9.500v5M3 18h11M19 18h2M16.500 15.500v5',pause:'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM10 9v6M14 9v6',play:'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM10 8.500l6 3.500-6 3.500z',home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',reply:'M10 5L3 12l7 6v-4c5 0 8 1 11 5 0-7-4-11-11-11z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
 const SOLID={home:'M12 3L1.5 12.2h3.2V21h5.1v-5.8h4.4V21h5.1v-8.8h3.2z',bell:'M12 2.2c-.9 0-1.5.7-1.5 1.5C7.6 4.4 6 7 6 10v5l-2 2.6h16L18 15v-5c0-3-1.6-5.6-4.5-6.3 0-.8-.6-1.5-1.5-1.5zM9.6 19a2.4 2.4 0 0 0 4.8 0z',people:'M12 5a3.3 3.3 0 1 0 0 6.6A3.3 3.3 0 0 0 12 5zM6.6 19.4c0-4 2-6.4 5.4-6.4s5.4 2.4 5.4 6.4zM5 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM19 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM1 18c0-3 1.4-4.7 3.9-4.7l1.4.3A8.300 8.300 0 0 0 5 18zM23 18c0-3-1.4-4.700-3.900-4.700l-1.400.300A8.300 8.300 0 0 1 19 18z',star:'M12 2.500l2.900 6.300 6.900.800-5.100 4.700 1.400 6.800L12 17.700l-6.100 3.400 1.400-6.800-5.100-4.700 6.900-.800z',reply:'M10 4L2 11.500 10 19v-4.500c5 0 8.500 1 12 5.500 0-7.500-4.500-11.500-12-11.500z',lock:'M12 2.500a4.700 4.700 0 0 0-4.700 4.700V10H5.500v11h13V10h-1.800V7.200A4.700 4.700 0 0 0 12 2.500zM9.500 10V7.200a2.500 2.500 0 0 1 5 0V10zM12 13.500a1.500 1.500 0 0 1 .8 2.800V18.500h-1.600v-2.200a1.500 1.500 0 0 1 .8-2.800z'};
 const icon=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class',SOLID[n]?'i f':'i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',SOLID[n]||ICON[n]);s.append(p);return s};
 // 要素を作る。文字列は必ずテキストとして入るので、投稿内のHTMLが実行されることはない
@@ -205,6 +207,13 @@ let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;try{t.hidePopover
 
 /* ---- 通信 ---- */
 let S=store.get('session'), me=S?.me;
+const sid=s=>s.host+'/'+s.me.id, own=n=>n+':'+sid(S);
+const accounts=()=>store.get('accounts')||[];
+if(S&&!accounts().length){store.set('accounts',[S]);for(const n of['draft','seen']){const v=store.get(n);if(v)store.set(own(n),v);store.del(n)}}
+if(!S&&accounts().length){S=accounts()[0];me=S.me}
+function use(s){S=s;me=s.me;store.set('session',s);boot()}
+// 今のアカウントを外し、ほかがあればそちらへ移る
+function drop(msg){const gone=S;store.set('accounts',accounts().filter(a=>sid(a)!==sid(gone)));store.del('session');S=null;me=null;const next=accounts()[0];if(next){use(next);if(msg)toast(`@${gone.me.acct}@${gone.host}: ${msg}もう一度追加してください。`)}else showLogin(msg)}
 const fail=(m,status)=>Object.assign(new Error(m),{status});
 async function call(host,path,{method='GET',json,form,token,headers={}}={}){
   let r;try{r=await fetch('https://'+host+path,{method,credentials:'omit',headers:{...(json&&{'Content-Type':'application/json'}),...(token&&{Authorization:'Bearer '+token}),...headers},body:json?JSON.stringify(json):form})}
@@ -213,21 +222,20 @@ async function call(host,path,{method='GET',json,form,token,headers={}}={}){
   if(!r.ok){const m={401:'ログインの有効期限が切れました。',403:'この操作は許可されていません。',404:'見つかりませんでした。',429:'アクセスが多すぎます。数分待ってから試してください。'}[r.status];throw fail(m||d?.error||`サーバーエラー（${r.status}）`,r.status)}
   return{d,r};
 }
-async function api(path,o={}){const s=S;if(!s)throw fail('ログインしていません。',401);try{return await call(s.host,path,{...o,token:s.token})}catch(e){if(e.status===401&&S===s){forget();showLogin(e.message)}throw e}}
+async function api(path,o={}){const s=S;if(!s)throw fail('ログインしていません。',401);try{return await call(s.host,path,{...o,token:s.token})}catch(e){if(e.status===401&&S===s)drop(e.message);throw e}}
 const guard=async(fn,btn)=>{if(btn)btn.disabled=true;try{return await fn()}catch(e){if(S)toast(e.message)}finally{if(btn)btn.disabled=false}};
 
 /* ---- ログイン ---- */
 const web=location.protocol==='https:'||location.protocol==='http:';
 const redirect=web?location.origin+location.pathname:'urn:ietf:wg:oauth:2.0:oob';
-function forget(){store.del('session');store.del('draft');S=null;me=null}
-function showLogin(err){document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#app').hidden=true;$('#login').hidden=false;$('#lf').hidden=false;$('#cf').hidden=true;const e=$('#login .err');e.hidden=!err;e.textContent=err||''}
+function showLogin(err){document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#app').hidden=true;$('#login').hidden=false;$('#lf').hidden=false;$('#cf').hidden=true;const e=$('#login .err');e.hidden=!err;e.textContent=err||'';$('#cancel').hidden=!S;clearInterval(timer)}
 $('#lf').addEventListener('submit',async ev=>{ev.preventDefault();const b=ev.submitter||$('#lf button');b.disabled=true;
   try{let host;try{host=new URL('https://'+$('#host').value.trim().replace(/^https?:\/\//,'').replace(/^.*@/,'')).host}catch{throw fail('サーバー名を確認してください。例: pawoo.net')}
     const{d}=await call(host,'/api/v1/apps',{method:'POST',json:{client_name:APP,redirect_uris:redirect,scopes:SCOPE}});
     const state=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
     const p={host,id:d.client_id,secret:d.client_secret,state,redirect};
     if(!store.set('pending',p))throw fail('このブラウザーでは保存機能が使えません。プライベートモードを解除してください。');
-    const url=`https://${host}/oauth/authorize?`+new URLSearchParams({response_type:'code',client_id:p.id,redirect_uri:redirect,scope:SCOPE,state});
+    const url=`https://${host}/oauth/authorize?`+new URLSearchParams({response_type:'code',client_id:p.id,redirect_uri:redirect,scope:SCOPE,state,...(accounts().some(a=>a.host===host)&&{force_login:'true'})});
     if(web)location.assign(url);else{$('#authlink').href=url;$('#lf').hidden=true;$('#cf').hidden=false;$('#login .err').hidden=true}
   }catch(e){showLogin(e.message)}finally{b.disabled=false}});
 async function finish(code){const p=store.get('pending');if(!p)throw fail('もう一度ログインしてください。');
@@ -235,12 +243,14 @@ async function finish(code){const p=store.get('pending');if(!p)throw fail('も�
   const u=(await call(p.host,'/api/v1/accounts/verify_credentials',{token:d.access_token})).d;
   let max=500;try{const i=(await call(p.host,'/api/v1/instance')).d;max=i.configuration?.statuses?.max_characters||i.max_toot_chars||500}catch{}
   S={host:p.host,token:d.access_token,id:p.id,secret:p.secret,max,vis:u.source?.privacy||'public',me:{id:u.id,acct:u.acct,name:u.display_name||u.username,avatar:u.avatar}};
-  me=S.me;store.set('session',S);store.del('pending');boot()}
+  store.del('pending');const all=accounts(),i=all.findIndex(a=>sid(a)===sid(S));i<0?all.push(S):all[i]=S;store.set('accounts',all);use(S)}
 $('#cf').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('#cf button');b.disabled=true;try{await finish($('#code').value.trim());$('#code').value=''}catch(e){showLogin(e.message)}finally{b.disabled=false}});
-function logout(){const s=S;fetch(`https://${s.host}/oauth/revoke`,{method:'POST',mode:'no-cors',credentials:'omit',body:new URLSearchParams({client_id:s.id,client_secret:s.secret,token:s.token})}).catch(()=>{});forget();showLogin()}
+$('#cancel').onclick=()=>boot();
+function addAccount(){showLogin();$('#host').value='';$('#host').placeholder='例: mstdn.jp';$('#host').focus()}
+function logout(){const s=S;fetch(`https://${s.host}/oauth/revoke`,{method:'POST',mode:'no-cors',credentials:'omit',body:new URLSearchParams({client_id:s.id,client_secret:s.secret,token:s.token})}).catch(()=>{});store.del(own('draft'));store.del(own('seen'));drop()}
 
 /* ---- ダイアログ（スマホの「戻る」で閉じる） ---- */
-let onClose=null;
+let onClose=null,timer;
 const open=(d,cb)=>{onClose=cb||null;d.showModal();history.pushState({d:stack.length,g:1},'')};
 const close=()=>history.back();
 document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();close()}});d.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===d&&d.id!=='compose'))close()})});
@@ -259,6 +269,7 @@ function rich(html,emojis,st){const doc=new DOMParser().parseFromString(html||''
       const label=c.textContent.trim();const isTag=/^[#＃]/.test(label)&&st?.tags?.some(x=>x.name.toLowerCase()===label.slice(1).toLowerCase());
       if(isTag)a.addEventListener('click',e=>{e.preventDefault();tagPage(label.slice(1))});return[a]}
     return walk(c)});return walk(doc.body)}
+const plainName=m=>m.name.replace(/:[A-Za-z0-9_]+:/g,'').trim()||m.acct;
 const nameOf=a=>emojify(a.display_name||a.username,a.emojis);
 const avatar=a=>h('img',{class:'av',src:safeUrl(a.avatar_static||a.avatar),alt:'',loading:'lazy'});
 const ago=t=>{const d=new Date(t),s=(Date.now()-d)/1000;return s<60?'たった今':s<3600?Math.floor(s/60)+'分':s<86400?Math.floor(s/3600)+'時間':s<604800?Math.floor(s/86400)+'日':d.toLocaleDateString('ja-JP',d.getFullYear()===new Date().getFullYear()?{month:'numeric',day:'numeric'}:{})};
@@ -358,7 +369,7 @@ function searchPage(){const out=h('div',{},h('div',{class:'note'},'人、ハッ�
     api('/api/v2/search?'+new URLSearchParams({q:v,resolve:'true',limit:'20'})).then(({d})=>{if(n!==run)return;const k=[];if(d.accounts.length)k.push(h('h3',{},'人'),...d.accounts.map(accRow));if(d.hashtags.length)k.push(h('h3',{},'ハッシュタグ'),...d.hashtags.map(t=>h('button',{class:'tag',onclick:()=>tagPage(t.name)},'#'+t.name)));if(d.statuses.length)k.push(h('h3',{},'投稿'),...d.statuses.map(s=>card(s)));
       out.replaceChildren(...(k.length?k:[h('div',{class:'note'},'見つかりませんでした。別の言葉で試してください。')]))}).catch(e=>{if(n===run&&S)out.replaceChildren(h('div',{class:'note'},e.message))})}},q,h('button',{class:'btn'},'検索'));
   push({title:'検索',el:h('section',{},f,out)});q.focus()}
-function seen(){const f=tabs.bell?.list.first;if(f)store.set('seen',f);$('#nav [data-t=bell]').classList.remove('new')}
+function seen(){const f=tabs.bell?.list.first;if(f)store.set(own('seen'),f);$('#nav [data-t=bell]').classList.remove('new')}
 function tagPage(name){const l=list(`/api/v1/timelines/tag/${encodeURIComponent(name)}?limit=20`,s=>card(s),'このタグの投稿はありません。');push({title:'#'+name,el:h('section',{},l.el),reload:()=>l.reload()})}
 function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,el,reload:async()=>{el.replaceChildren(card(s,true),h('div',{class:'note'},'読み込み中…'));
     try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true);el.replaceChildren(...b.d.ancestors.map(x=>card(x)),c,...b.d.descendants.map(x=>card(x)));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight)}}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
@@ -371,13 +382,13 @@ const len=t=>[...new Intl.Segmenter('ja').segment(t.replace(/https?:\/\/[^\s]+/g
 function count(){const n=S.max-len($('#txt').value)-($('#cwt').hidden?0:len($('#cwt').value));$('#cnt').textContent=n;$('#cnt').classList.toggle('over',n<0);$('#cnt').setAttribute('aria-label',`残り${n}文字`);$('#send').disabled=C.busy||n<0||(!$('#txt').value.trim()&&!C.files.length)}
 const setCw=on=>{$('#cwt').hidden=!on;$('#cwb').setAttribute('aria-pressed',on)};
 function drawFiles(){$('#ups').replaceChildren(...C.files.map(f=>h('div',{class:'up'},h('img',{src:f.url,alt:''}),h('input',{class:'field','aria-label':'画像の説明',placeholder:'画像の説明（任意）',maxlength:1500,value:f.alt,oninput:e=>{f.alt=e.target.value;f.mid=null;key=null}}),h('button',{type:'button','aria-label':'画像を外す',onclick:()=>{URL.revokeObjectURL(f.url);C.files=C.files.filter(x=>x!==f);key=null;drawFiles()}},icon('x')))));$('#sensl').hidden=!C.files.length;count()}
-function compose(to){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false};key=null;const draft=!to&&store.get('draft');
+function compose(to){C.files.forEach(f=>URL.revokeObjectURL(f.url));C={files:[],to,busy:false};key=null;const draft=!to&&store.get(own('draft'));
   const t=$('#txt');const who=to?[to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>'@'+a.acct):[];t.value=to?[...new Set(who)].map(x=>x+' ').join(''):draft||'';
-  $('#compose .to').hidden=!to;if(to)$('#compose .to').textContent=`返信先: @${to.account.acct}`;
+  $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('span',{},`@${me.acct}@${S.host}`));$('#compose .to').hidden=!to;if(to)$('#compose .to').textContent=`返信先: @${to.account.acct}`;
   $('#cwt').value=to?.spoiler_text||'';setCw(!!to?.spoiler_text);$('#sens').checked=false;
   const order=['public','unlisted','private','direct'];$('#vis').value=order[Math.max(order.indexOf(S.vis),to?order.indexOf(to.visibility):0,0)];
   drawFiles();open($('#compose'));t.focus();t.setSelectionRange(t.value.length,t.value.length)}
-$('#txt').addEventListener('input',()=>{key=null;if(!C.to)store.set('draft',$('#txt').value);count()});
+$('#txt').addEventListener('input',()=>{key=null;if(!C.to)store.set(own('draft'),$('#txt').value);count()});
 $('#cwt').addEventListener('input',()=>{key=null;count()});$('#vis').addEventListener('change',()=>key=null);$('#sens').addEventListener('change',()=>key=null);
 $('#cwb').addEventListener('click',()=>{setCw($('#cwt').hidden);key=null;count();if(!$('#cwt').hidden)$('#cwt').focus()});
 $('#file').addEventListener('change',e=>{for(const f of e.target.files){if(C.files.length>=4){toast('画像は4枚までです。');break}if(!/^image\/(jpeg|png|gif|webp)$/.test(f.type)){toast('JPEG、PNG、GIF、WebPの画像を選んでください。');continue}if(f.size>10485760){toast('10MBを超える画像は投稿できません。');continue}C.files.push({f,alt:'',url:URL.createObjectURL(f)})}e.target.value='';key=null;drawFiles()});
@@ -387,7 +398,7 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
   try{const ids=[];for(const f of c.files)ids.push(await upload(f));key??=crypto.randomUUID?.()||String(Math.random())+Date.now();
     const cw=$('#cwt').hidden?'':$('#cwt').value.trim();
     const{d}=await api('/api/v1/statuses',{method:'POST',headers:{'Idempotency-Key':key},json:{status:$('#txt').value,media_ids:ids,visibility:$('#vis').value,spoiler_text:cw,sensitive:!!cw||(ids.length>0&&$('#sens').checked),...(c.to&&{in_reply_to_id:c.to.id})}});
-    if(!c.to)store.del('draft');c.files.forEach(f=>URL.revokeObjectURL(f.url));c.files=[];if($('#compose').open)close();toast('投稿しました');
+    if(!c.to)store.del(own('draft'));c.files.forEach(f=>URL.revokeObjectURL(f.url));c.files=[];if($('#compose').open)close();toast('投稿しました');
     if(c.to&&stack.length)cur().reload?.();else if(tabs.home){const p=tabs.home;p.list.first?p.check(true).catch(()=>{}):p.reload()}
   }catch(x){if(S)toast(x.message)}finally{c.busy=false;$('#compose .b').inert=false;$('#send').textContent='投稿する';if(S)count()}});
 
@@ -397,12 +408,13 @@ $('#live').onclick=()=>{live=!live;store.set('live',live);drawLive();toast(live?
 $('#menuB').append(icon('sliders'));$('#done').onclick=()=>history.go(-stack.length);$('#reload').append(icon('reload'));
 $('#back').onclick=()=>history.back();$('#reload').onclick=async e=>{const b=e.currentTarget;b.classList.add('spin');b.disabled=true;scrollTo(0,0);try{await cur().reload()}finally{b.classList.remove('spin');b.disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-$('#me').onclick=()=>profile(me.id);
+$('#me').onclick=()=>{$('#menu').replaceChildren(h('div',{class:'b accs'},accounts().map(a=>{const on=sid(a)===sid(S);return h('button',{'aria-current':on&&'true',onclick:()=>{if(C.busy){toast('投稿が終わってから切り替えてください。');return}onClose=on?null:()=>use(a);close()}},h('img',{class:'av',src:safeUrl(a.me.avatar),alt:''}),h('div',{},h('b',{},plainName(a.me)),h('span',{},`@${a.me.acct}@${a.host}`)),on?icon('check'):'')}),
+  h('button',{class:'plain',onclick:()=>{if(C.busy){toast('投稿が終わってから追加してください。');return}onClose=addAccount;close()}},'アカウントを追加'),h('button',{class:'plain','data-close':true},'閉じる')));open($('#menu'))};
 const item=(l,f)=>h('button',{class:'plain',onclick:()=>{onClose=f;close()}},l);
-$('#menuB').onclick=()=>{$('#menu').replaceChildren(h('div',{class:'b'},h('div',{},h('b',{},me.name),h('div',{class:'to'},`@${me.acct}@${S.host}`)),item('検索',searchPage),item('お気に入り',()=>listPage('お気に入り','/api/v1/favourites?limit=20','お気に入りはまだありません。')),item('ブックマーク',()=>listPage('ブックマーク','/api/v1/bookmarks?limit=20','ブックマークはまだありません。')),item('自分の投稿',()=>profile(me.id)),h('button',{class:'plain',style:'color:var(--pink)',onclick:()=>{onClose=async()=>{if(await ask('ログアウトしますか？書きかけの下書きも消えます。','ログアウト'))logout()};close()}},'ログアウト'),h('button',{class:'plain','data-close':true},'閉じる')));open($('#menu'))};
+$('#menuB').onclick=()=>{$('#menu').replaceChildren(h('div',{class:'b'},h('div',{},h('b',{},me.name),h('div',{class:'to'},`@${me.acct}@${S.host}`)),item('検索',searchPage),item('お気に入り',()=>listPage('お気に入り','/api/v1/favourites?limit=20','お気に入りはまだありません。')),item('ブックマーク',()=>listPage('ブックマーク','/api/v1/bookmarks?limit=20','ブックマークはまだありません。')),item('自分のプロフィール',()=>profile(me.id)),h('button',{class:'plain',style:'color:var(--pink)',onclick:()=>{onClose=async()=>{if(await ask(`@${me.acct}@${S.host} からログアウトしますか？書きかけの下書きも消えます。`,'ログアウト'))C.busy?toast('投稿が終わってから試してください。'):logout()};close()}},'ログアウト'),h('button',{class:'plain','data-close':true},'閉じる')));open($('#menu'))};
 $('#nav>div').append(...TABS.map(([t,l,i])=>t?h('button',{'data-t':t,onclick:()=>go(t)},icon(i),l):h('button',{class:'toot','aria-label':'Toot（投稿を書く）',onclick:()=>compose()},icon(i),l)));
-async function tick(){if(!S||document.hidden)return;try{if(live&&!stack.length)await tabs[tab].check?.();const n=(await api('/api/v1/notifications?limit=1')).d[0];if(n&&n.id!==store.get('seen'))$('#nav [data-t=bell]').classList.add('new')}catch{}}
-let timer;function boot(){$('#login').hidden=true;$('#app').hidden=false;$('#me').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},me.name.replace(/:[A-Za-z0-9_]+:/g,'').trim()||me.acct),h('span',{},S.host)));$('#main').replaceChildren();stack=[];tabs={};tab='home';history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);tick()}
+async function tick(){if(!S||document.hidden||$('#app').hidden)return;const s=S;try{if(live&&!stack.length)await tabs[tab].check?.();const n=(await api('/api/v1/notifications?limit=1')).d[0];if(S===s&&n&&n.id!==store.get(own('seen')))$('#nav [data-t=bell]').classList.add('new')}catch{}}
+function boot(){$('#login').hidden=true;$('#app').hidden=false;$('#nav [data-t=bell]').classList.remove('new');$('#me').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},plainName(me)),h('span',{},S.host)),icon('down'));document.querySelectorAll('dialog[open]').forEach(d=>d.close());onClose=null;$('#main').replaceChildren();stack=[];tabs={};tab='home';history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);tick()}
 const q=new URLSearchParams(location.search);
 if(q.has('code')||q.has('error')){const p=store.get('pending');history.replaceState({d:0},'',location.pathname);
   if(q.has('error')||!p||p.state!==q.get('state')){S?boot():showLogin(q.has('error')?'ログインが許可されませんでした。':'もう一度ログインしてください。')}
