@@ -52,6 +52,7 @@ def handle(r):
     if re.match(r'/api/v1/statuses/\d+$',p):return j({} if q.method=='DELETE' else st(int(p.split('/')[-1])))
     if re.match(r'/api/v1/accounts/\d+$',p):return j(B)
     if p.endswith('/revoke'):return j({})
+    if p=='/api/v1/accounts/2/statuses':return j([st(43,media_attachments=[im(3)])] if 'only_media' in qs else [st(40),st(39)] if 'exclude_replies' in qs else [st(41,in_reply_to_id='1'),st(40),st(39)])
     return j([st(40),st(39)])
 with sync_playwright() as pw:
     b=pw.chromium.launch();c=b.new_context(viewport=dict(width=390,height=844),device_scale_factor=1.5,has_touch=True,locale='ja-JP');g=c.new_page();errs=[];g.set_default_timeout(6000)
@@ -70,6 +71,14 @@ with sync_playwright() as pw:
     g.locator('.st[data-id="70"] .tm').first.click();g.wait_for_selector('.focus');g.wait_for_timeout(300);shot('4thread');assert g.evaluate("Math.abs(document.querySelector('.focus').getBoundingClientRect().top-document.querySelector('#top').offsetHeight)")<3;g.click('.ppl button:last-child');g.wait_for_selector('.acc');assert g.locator('.acc').count()==2;shot('13ppl');g.go_back();g.wait_for_timeout(300);g.locator('.focus [aria-label=その他]').click();shot('14more');g.click('#menu button:text("ブーストした人")');g.wait_for_selector('.acc');g.go_back();g.wait_for_timeout(300);g.locator('.ppl button').last.click();g.wait_for_selector('.acc');g.click('#done');g.wait_for_timeout(400);assert g.locator('#me').is_visible()
     print('scroll',y,g.evaluate('scrollY'))
     g.evaluate('scrollTo(0,0)');g.locator('.st[data-id="100"] .who').click();g.wait_for_selector('.focus');assert not g.locator('.prof').count();g.locator('.focus .who').click();g.wait_for_timeout(200);assert not g.locator('.prof').count();g.click('#done');g.wait_for_timeout(300);g.locator('.st[data-id="99"] .at').count();g.locator('.st[data-id="93"] .at').click();g.wait_for_selector('.focus');g.wait_for_timeout(200);assert not g.locator('.prof').count();g.click('#done');g.wait_for_timeout(300);g.evaluate('scrollTo(0,0)');g.locator('.st[data-id="100"] .av').click();g.wait_for_selector('.prof h2');shot('5prof')
+    # 投稿・投稿と返信・メディアの切り替え。位置は動かず、更新しても選んだまま
+    ids=lambda:g.evaluate("[...document.querySelectorAll('.pbox .st')].map(e=>e.dataset.id).join()")
+    g.wait_for_selector('.pbox .st');assert ids()=='40,39' and g.get_attribute('.pbox','class') and g.get_attribute('section:not([hidden])>.seg [data-k=p]','aria-pressed')=='true',ids()
+    PS='section:not([hidden])>.seg ';g.evaluate('scrollTo(0,300)');y1=g.evaluate('scrollY');assert y1>100
+    for k,want in(('r','41,40,39'),('m','43'),('p','40,39'),('m','43')):g.click(PS+f'[data-k={k}]');g.wait_for_function("w=>[...document.querySelectorAll('.pbox .st')].map(e=>e.dataset.id).join()===w",arg=want);assert g.evaluate('scrollY')==y1 and g.locator(PS+'[aria-pressed=true]').get_attribute('data-k')==k
+    shot('25pmedia');g.evaluate('scrollTo(0,0)');g.click('#reload');g.wait_for_timeout(400);assert ids()=='43' and not g.locator('.prof .key').count()
+    # 鍵アカウントには鍵マーク
+    B['locked']=True;g.click('#reload');g.wait_for_selector('.prof .key');shot('26key');B['locked']=False
     # 背景画像: 横幅いっぱい、アイコンが下の端に重なる。決めていない人と読めないときは出さない
     H0,V0=g.locator('.prof .hd').bounding_box(),g.locator('.prof .av').bounding_box();assert H0['x']==0 and H0['width']==390 and abs(H0['height']-130)<1 and V0['y']<H0['y']+H0['height']<V0['y']+V0['height'],(H0,V0)
     for u in('https://pawoo.net/headers/original/missing.png','https://pawoo.net/broken.png'):
