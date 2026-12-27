@@ -1,0 +1,12 @@
+{
+  "id": "/mypawoo/",
+  "name": "fumitoot",
+  "short_name": "fumitoot",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f232b",
+  "theme_color": "#282c37",
+  "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
