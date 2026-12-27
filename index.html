@@ -93,6 +93,7 @@ svg.i.f{fill:currentColor;stroke:none;fill-rule:evenodd}
 .md img,.md video{width:100%;height:100%;object-fit:cover;display:block}
 .focus .md>:only-child :is(img,video){max-height:70vh;object-fit:contain}
 .md.hide{display:block}.md.hide button{height:105px;background:var(--cover);color:#363c4a}
+.ppl{display:flex;gap:18px;margin-top:4px}.ppl button{min-height:40px;color:var(--link);font-weight:600}
 .act{display:flex;align-items:center;margin-left:-6px;color:#68738f}
 .act button{width:61px;height:38px;display:flex;gap:4px;align-items:center;justify-content:flex-start;padding-left:9px;font-size:13px;font-weight:600}
 .act small{margin-left:auto;color:var(--sub);font-size:12px}
@@ -283,7 +284,7 @@ function card(w,focus){const s=w.reblog||w,a=s.account;const mine=a.id===me.id;
     h('div',{class:'row'},h('button',{style:'align-self:start','aria-label':a.acct+'のプロフィール',onclick:()=>profile(a.id)},avatar(a)),
       h('div',{},h('div',{class:'bd'},h('div',{class:'hd'},h('button',{class:'who',onclick:()=>profile(a.id)},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),
           h('button',{class:'tm','aria-label':'会話を開く',onclick:()=>thread(s)},focus?new Date(s.created_at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'}):ago(s.created_at))),
-        cw,body,md),
+        cw,body,md,focus&&(s.favourites_count>0||s.reblogs_count>0)&&h('div',{class:'ppl'},s.favourites_count>0&&h('button',{onclick:()=>favBy(s)},`お気に入り ${s.favourites_count}人`),s.reblogs_count>0&&h('button',{onclick:()=>boostBy(s)},`ブースト ${s.reblogs_count}人`))),
         h('div',{class:'act'},h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),s.replies_count?String(s.replies_count):''),
           s.visibility==='direct'||(s.visibility==='private'&&!mine)?h('button',{disabled:true,'aria-label':'ブーストできません'},icon('lock')):toggle('reblog','unreblog','reblogged','bt','boost','ブースト',s.reblogs_count),
           toggle('favourite','unfavourite','favourited','fav','star','お気に入り',s.favourites_count),
@@ -291,8 +292,9 @@ function card(w,focus){const s=w.reblog||w,a=s.account;const mine=a.id===me.id;
   el.addEventListener('click',e=>{if(!focus&&!e.target.closest('button,a,input,label,video,audio,form')&&!String(getSelection()))thread(s)});
   return el}
 function more(s,el){const u=safeUrl(s.url||s.uri);$('#menu').replaceChildren(h('div',{class:'b'},
-  u&&h('a',{class:'plain',href:u,target:'_blank',rel:'noopener noreferrer',style:'display:grid;align-items:center'},'元のページで開く'),
+  u&&h('a',{class:'plain',href:u,target:'_blank',rel:'noopener noreferrer',style:'display:grid;place-items:center;text-decoration:none'},'元のページで開く'),
   u&&h('button',{class:'plain',onclick:async()=>{try{await navigator.clipboard.writeText(u);toast('リンクをコピーしました')}catch{toast('コピーできませんでした。')}close()}},'リンクをコピー'),
+  s.favourites_count>0&&item('お気に入りした人',()=>favBy(s)),s.reblogs_count>0&&item('ブーストした人',()=>boostBy(s)),
   h('button',{class:'plain',onclick:()=>{close();guard(async()=>{const on=!s.bookmarked;await api(`/api/v1/statuses/${s.id}/${on?'bookmark':'unbookmark'}`,{method:'POST'});s.bookmarked=on;toast(on?'ブックマークしました':'ブックマークを外しました')})}},s.bookmarked?'ブックマークを外す':'ブックマークする'),
   s.account.id===me.id&&h('button',{class:'plain',style:'color:var(--pink)',onclick:()=>{onClose=async()=>{if(await ask('この投稿を削除しますか？元に戻せません。','削除する'))guard(async()=>{await api('/api/v1/statuses/'+s.id,{method:'DELETE'});document.querySelectorAll(`.st[data-id="${CSS.escape(s.id)}"]`).forEach(x=>x.remove());toast('削除しました')})};close()}},'投稿を削除'),
   h('button',{class:'plain','data-close':true},'閉じる')));open($('#menu'))}
@@ -340,7 +342,9 @@ const MAKE={
   bell(){const l=list('/api/v1/notifications?limit=20',notif,'通知はまだありません。');l.onload=()=>{if(tab==='bell')seen()};return{title:'通知',el:h('section',{},l.el),list:l,reload:()=>l.reload()}},
   dm(){const l=list('/api/v1/conversations?limit=20',c=>c.last_status?card(c.last_status):h('div'),'DMはまだありません。');return{title:'DM',el:h('section',{},l.el),list:l,reload:()=>l.reload()}}
 };
-function listPage(title,path,empty){const l=list(path,s=>card(s),empty);push({title,el:h('section',{},l.el),reload:()=>l.reload()})}
+function listPage(title,path,empty,render=s=>card(s)){const l=list(path,render,empty);push({title,el:h('section',{},l.el),reload:()=>l.reload()})}
+const favBy=s=>listPage('お気に入りした人',`/api/v1/statuses/${s.id}/favourited_by?limit=40`,'まだいません。',accRow);
+const boostBy=s=>listPage('ブーストした人',`/api/v1/statuses/${s.id}/reblogged_by?limit=40`,'まだいません。',accRow);
 function searchPage(){const out=h('div',{},h('div',{class:'note'},'人、ハッシュタグ、投稿を探せます。'));const q=h('input',{class:'field',id:'q',type:'search','aria-label':'検索する言葉',placeholder:'名前、#タグ、投稿のURL',autocapitalize:'off'});let run=0;
   const f=h('form',{class:'find',onsubmit:e=>{e.preventDefault();const v=q.value.trim();if(!v)return;const n=++run;out.replaceChildren(h('div',{class:'note'},'検索中…'));q.blur();
     api('/api/v2/search?'+new URLSearchParams({q:v,resolve:'true',limit:'20'})).then(({d})=>{if(n!==run)return;const k=[];if(d.accounts.length)k.push(h('h3',{},'人'),...d.accounts.map(accRow));if(d.hashtags.length)k.push(h('h3',{},'ハッシュタグ'),...d.hashtags.map(t=>h('button',{class:'tag',onclick:()=>tagPage(t.name)},'#'+t.name)));if(d.statuses.length)k.push(h('h3',{},'投稿'),...d.statuses.map(s=>card(s)));
