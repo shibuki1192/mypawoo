@@ -55,7 +55,10 @@ with sync_playwright() as pw:
     state['subs'].clear();g.reload();until(lambda:'T3' in state['subs'])
     # 届いたら必ず表示する
     cdp=c.new_cdp_session(g);regs=[];cdp.on('ServiceWorker.workerRegistrationUpdated',lambda e:regs.extend(e['registrations']));cdp.send('ServiceWorker.enable');until(lambda:regs)
-    push=lambda i,**k:cdp.send('ServiceWorker.deliverPushMessage',dict(origin=U[:-1],registrationId=regs[0]['registrationId'],data=json.dumps(dict(dict(access_token='T3',notification_id=i,notification_type='favourite',title='hana :cat:さんにお気に入りに登録されました',body='猫の絵'),**k)) if k.get('raw') is None else k['raw']))
+    # 表示している途中で一覧を見にいくと、Chromiumが記録を消してしまうことがあるので、sw.js から届いた合図を待つ
+    g.evaluate("()=>{window.M=0;navigator.serviceWorker.addEventListener('message',()=>M++)}")
+    def push(i,raw=None):
+        n=g.evaluate('M');cdp.send('ServiceWorker.deliverPushMessage',dict(origin=U[:-1],registrationId=regs[0]['registrationId'],data=raw or json.dumps(dict(access_token='T3',notification_id=i,notification_type='favourite',title='hana :cat:さんにお気に入りに登録されました',body='猫の絵'))));until(lambda:g.evaluate('M')>n)
     shade=lambda:g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(a=>a.map(n=>[n.title,n.body,n.data.k,n.data.id]))")
     hide=lambda v:g.evaluate("v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}",v)
     # Chromiumは起動して最初の通知の記録を取りこぼすことがあるので、記録されるまで出して慣らしておく
@@ -63,7 +66,7 @@ with sync_playwright() as pw:
     hide(True);push(7);until(shade);assert shade()==[['⭐ hanaさん','猫の絵',tag('T3'),'7']],shade()
     push(0,raw='こわれた文字');until(lambda:len(shade())==2);assert '新しい通知があります' in [x[0] for x in shade()]
     # 開いているときに届いたら、アプリ内のお知らせに任せて片づける
-    hide(False);push(8);g.wait_for_timeout(500);assert '8' not in [x[3] for x in shade()] and '7' in [x[3] for x in shade()]
+    hide(False);push(8);until(lambda:'8' not in [x[3] for x in shade()]);assert '7' in [x[3] for x in shade()]
     # 題名は種類ごとに短くする。知らない文や、絵文字だけの名前でも崩れない
     w=c.service_workers[0]
     for t,a,z in(('favourite','アイマスKRさんにお気に入りに登録されました','⭐ アイマスKRさん'),('reblog','花さんにブーストされました','🔁 花さん'),('mention','花さんに返信されました','💬 花さん'),('follow','花さんにフォローされています','👤 花さんがフォロー'),('follow_request','花さんからのフォローリクエスト','🙋 花さんがフォロー申請'),('poll','花 さんの投票が終了しました','📊 花さんの投票が終了'),('status','花さんが投稿しました','📝 花さんが投稿'),('update','花さんが投稿を更新しました','✏️ 花さんが編集'),('favourite',':cat:さんにお気に入りに登録されました','⭐ :cat:さん'),('favourite','hana favourited your post','hana favourited your post'),('admin.sign_up','花さんがサインアップしました','花さんがサインアップしました')):

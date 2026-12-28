@@ -311,7 +311,7 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
       <div id="atp" class="part" hidden><label for="at">投稿する日時</label><input type="datetime-local" class="field" id="at"></div>
       <div class="tools">
         <button type="button" class="tb" id="drb" aria-label="下書き"></button>
-        <label class="tb" id="fileb"><input type="file" id="file" aria-label="画像や動画を追加" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm" multiple></label>
+        <label class="tb"><input type="file" id="file" aria-label="画像や動画を追加" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm" multiple></label>
         <button type="button" class="tb" id="pollb" aria-label="アンケート" aria-pressed="false"></button>
         <span class="tb"><i id="visi"></i><select id="vis" aria-label="公開範囲"><option value="public">公開</option><option value="unlisted">未収載</option><option value="private">フォロワー限定</option><option value="direct">指定した相手のみ</option></select></span>
         <button type="button" class="tb" id="cwb" aria-label="注意書き" aria-pressed="false">CW</button>
@@ -330,8 +330,8 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
 <div id="toast" role="status" popover="manual"></div>
 
 <script>
-{
 'use strict';
+{
 const APP='fumitoot', SCOPE='read write:statuses write:media write:favourites write:bookmarks write:follows write:mutes write:blocks write:reports write:filters push';
 const $=s=>document.querySelector(s);
 const store={get(k){try{return JSON.parse(localStorage.getItem('potsuri.'+k))}catch{return null}},
@@ -587,7 +587,7 @@ function list(path,render,empty,scan){let slow=false;
   const swap=async()=>{const g=gen,x=await get(path);if(g!==gen)return true;if(el.offsetParent&&scrollY>50)return false;gen++;busy=false;o.first=x.d[0]?.id;o.seen.clear();items.replaceChildren();add(x.d);after(x.d,x.next);fill();return true};
   o.reload=keep=>{if(keep&&o.ready)return swap();gen++;busy=false;next=path;o.first=null;o.ready=false;o.seen.clear();items.replaceChildren();return load()};
   o.fresh=async()=>{if(!o.first)return[];return(await api(path+'&since_id='+o.first)).d};
-  o.size=()=>items.childElementCount;o.prepend=arr=>{if(arr[0])o.first=arr[0].id;add(arr,true);note.hidden=true};return o}
+  o.size=()=>items.childElementCount;o.prepend=arr=>{if(!o.ready)return;if(arr[0]&&(!o.first||newer(arr[0].id,o.first)))o.first=arr[0].id;add(arr,true);note.hidden=true};return o}
 
 /* ---- 画面 ---- */
 let tab='home',tabs={},stack=[];
@@ -624,8 +624,10 @@ function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};history.go(-stack.l
 const T='/api/v1/timelines/';
 // 一番上を見ているか（ほかの画面を出しているときや、上に何かを重ねているときは、戻ったときの位置で考える）
 const high=p=>(cur()===p&&!opened.length?scrollY:p.y||0)<50;
-// 上に何かを足しても、読んでいる所がずれないようにする（Safariは自動で直してくれない）。一番上にいるときは、足したものが見えるようにそのまま
-function still(p,f){if(high(p))return f();const el=p.el,on=cur()===p;el.hidden=false;const h=el.offsetHeight;f();const d=el.offsetHeight-h;el.hidden=!on;if(on)scrollBy(0,d);p.y=(p.y||0)+d}
+// 上に何かを足しても、読んでいる所がずれないようにする（Safariは自動で直してくれない）。一番上にいるときは、足したものが見えるようにそのまま。
+// 指で動かしている間に位置を合わせると、動きがそこで止まってしまうので、落ち着くまで待つ
+let moved=0;addEventListener('scroll',()=>{moved=Date.now()},{passive:true});
+function still(p,f){if(high(p))return f();const el=p.el,on=cur()===p;if(on&&Date.now()-moved<200){setTimeout(still,200,p,f);return}el.hidden=false;const h=el.offsetHeight;f();const d=el.offsetHeight-h;el.hidden=!on;if(on&&d)scrollBy(0,d);p.y=(p.y||0)+d}
 // 新着つきタイムライン。自動更新中で一番上にいるときと、自分が投稿した直後（mine）はそのまま差し込み、それ以外はボタンで知らせる
 function timeline(title,path,empty,ctx='public'){const l=list(path,post(ctx),empty),p={title,list:l,pending:null};
   // 長く開いていて300件を超えたら、足さずに新しい20件だけに戻す（一覧が長いほど、メニューや投稿画面を開くのが遅くなるため）
@@ -634,7 +636,7 @@ function timeline(title,path,empty,ctx='public'){const l=list(path,post(ctx),emp
   p.reload=async keep=>{if(!keep){b.hidden=true;p.pending=null}if(await l.reload(keep)===false)return p.check();b.hidden=true;p.pending=null};
   p.check=async mine=>{const n=await l.fresh();if(!n.length)return;p.pending=n;const m=n.filter(w=>!skip(w,ctx)).length;
     if(n.length<20?!m||mine||(live&&cur()===p&&scrollY<50&&!opened.length):mine&&high(p))return show();
-    still(p,()=>{b.textContent=`新しい投稿を表示（${n.length>=20?'20件以上':m+'件'}）`;b.hidden=false})};return p}
+    still(p,()=>{if(p.pending!==n)return;b.textContent=`新しい投稿を表示（${n.length>=20?'20件以上':m+'件'}）`;b.hidden=false})};return p}
 const MAKE={
   home:()=>timeline('ホーム',T+'home?limit=20','まだ投稿がありません。左上のメニューの検索から、気になる人を探せます。','home'),
   local:()=>timeline('ローカル',T+'public?local=true&limit=20','投稿がありません。'),
@@ -646,7 +648,7 @@ const MAKE={
     // 新着を足す。上の方を見ているときはそのまま差し込み、読んでいる途中ならボタンで知らせる
     const nb=h('button',{class:'fresh',hidden:true,onclick:()=>{scrollTo(0,0);p.show()}});
     p.show=()=>{const w=p.wait;p.wait=[];if(w.length>=20)p.reload();else still(p,()=>{nb.hidden=true;if(w.length){all.prepend(w);if(ls.r?.ready)ls.r.prepend(w.filter(n=>n.type==='mention'))}});if(cur()===p)seen()};
-    p.add=d=>{if(!all.ready)return;const w=d.filter(n=>!all.seen.has(n.id)&&(!all.first||newer(n.id,all.first)));if(!w.length)return;p.wait=w;if(high(p)&&!opened.length)return p.show();still(p,()=>{nb.textContent=`新しい通知を表示（${w.length>=20?'20件以上':w.length+'件'}）`;nb.hidden=false})};
+    p.add=d=>{if(!all.ready)return;const w=d.filter(n=>!all.seen.has(n.id)&&(!all.first||newer(n.id,all.first)));if(!w.length)return;p.wait=w;if(high(p)&&!opened.length)return p.show();still(p,()=>{if(p.wait!==w)return;nb.textContent=`新しい通知を表示（${w.length>=20?'20件以上':w.length+'件'}）`;nb.hidden=false})};
     const up=()=>{p.y=0;if(cur()===p)scrollTo(0,0)},pick=id=>{k=id;ls[k]??=rep();box.replaceChildren(ls[k].el);sel(k);up()};
     p.top=()=>{if(k!=='a')pick('a');up();p.show()};p.all=()=>k==='a';
     const [bar,sel]=seg([['a','すべて'],['r','返信']],pick);sel('a');
@@ -1018,7 +1020,7 @@ async function shrink(f,max,px,tell,alive){
     const check=async()=>{if(err)throw err;if(step!==seen){seen=step;idle=0}else if(!document.hidden&&++idle>2500)throw fail('');await nap()};
     try{for(;i<src.length;i++){while(de.decodeQueueSize>6||en.encodeQueueSize>6||hold.size>8)await check();if(err)throw err;if(!alive())return null;const q=src[i];de.decode(new EncodedVideoChunk({type:q.key?'key':'delta',timestamp:Math.round(q.c*1e6),data:await get(q)}));
         if(!(i%10)){tell(i/src.length);if(size>room)return{over:i/src.length}}}
-      const flush=async p=>{let done=false;p=p.then(()=>{done=true},e=>{err??=e});while(!done){if(!alive())return true;await check()}if(err)throw err};
+      const flush=async p=>{let done=false;p.then(()=>{done=true},e=>{err??=e});while(!done){if(!alive())return true;await check()}if(err)throw err};
       if(await flush(de.flush()))return null;drain(true);if(await flush(en.flush()))return null;if(size>room)return{over:room/size};if(!res.length||!desc)throw cant();return{res,desc:ArrayBuffer.isView(desc)?new Uint8Array(desc.buffer,desc.byteOffset,desc.byteLength):new Uint8Array(desc)}}
     catch(e){throw e.status===undefined&&e.message&&!('status'in e)?fail('動画を小さくする途中で止まりました。画面をつけたまま、アプリを開いた状態でもう一度試してください。'):e.message?e:fail('動画を小さくする途中で止まりました。もう一度試してください。')}
     finally{for(const x of hold.values())x.close();for(const x of[de,en])if(x.state!=='closed')x.close()}}

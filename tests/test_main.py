@@ -16,7 +16,7 @@ base[0]=st(100,media_attachments=[im(3)]);base[1]=st(99,spoiler_text='ネタバ�
 base[3]=st(97,reblog=st(50,media_attachments=[im(5),im(6),im(7)]));base[4]=st(96,account=A,in_reply_to_id='1',visibility='private');base[6]=st(94,visibility='private');base[5]=st(95,poll=dict(id='1',options=[dict(title='あ',votes_count=1),dict(title='い',votes_count=3)],votes_count=4,voters_count=4,multiple=False,expired=False,voted=False,expires_at=None))
 base[7]=st(93,content='<p><a href="https://pawoo.net/@watashi" class="mention">@watashi</a> やあ</p>',mentions=[dict(id='1',acct='watashi',username='watashi',url='https://pawoo.net/@watashi')])
 base[8]=st(92,media_attachments=[im(5),dict(im(6),description='二枚目の説明'),im(7)])
-posted=[];log=[];hang=[]
+posted=[];log=[];hang=[];mute=[]
 def handle(r):
     q=r.request;u=urlparse(q.url);p=u.path;qs=parse_qs(u.query);H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*','Access-Control-Expose-Headers':'Link'}
     if q.method=='OPTIONS':return r.fulfill(status=200,headers=H)
@@ -54,7 +54,7 @@ def handle(r):
     if p.endswith('/revoke'):return j({})
     if 'pinned' in qs or p.endswith('/relationships'):return j([])
     if p=='/api/v1/accounts/2/statuses' and hang and ('only_media' in qs or qs['limit']==['40']):
-        if 'only_media' in qs:return j({},503) if hang==['err'] else None  # 返事をしない
+        if 'only_media' in qs:return j({},503) if hang==['err'] else mute.append(r)  # 返事をしない
         n=int(qs.get('max_id',['1000'])[0]);has=hang[0]
         return j([st(n-1),st(n-2,reblog=st(5,media_attachments=[im(3)])),st(n-3,media_attachments=[im(3)] if n==1000 and has=='some' or has=='err' else [])],Link='<https://pawoo.net/api/v1/accounts/2/statuses?limit=40&max_id=%d>; rel="next"'%(n-3)) if n>970 else j([])
     if p=='/api/v1/accounts/2/statuses':return j([st(43,media_attachments=[im(3)])] if 'only_media' in qs else [st(40),st(39)] if 'exclude_replies' in qs else [st(41,in_reply_to_id='1'),st(40),st(39)])
@@ -151,4 +151,4 @@ with sync_playwright() as pw:
     posted.insert(0,st(301));g.click('#live');g.click('#reload');g.wait_for_selector('.st[data-id="301"]');g.wait_for_function("!document.querySelector('#reload').disabled");g.wait_for_timeout(300)
     g.emulate_media(color_scheme='dark');shot('11dark');print('wide',g.evaluate('document.documentElement.scrollWidth'))
     g.reload();g.wait_for_selector('.st');g.click('#menuB');g.click('#menu >> text=ログアウト');g.click('#ask .del');g.wait_for_selector('#login:visible');print(g.evaluate('Object.keys(localStorage)'))
-    print('pwn',g.evaluate('window.pwn'));print([l for l in log if isinstance(l,dict)],any('revoke' in str(l) for l in log));print('errs',errs);b.close()
+    print('pwn',g.evaluate('window.pwn'));print([l for l in log if isinstance(l,dict)],any('revoke' in str(l) for l in log));[r.abort() for r in mute];print('errs',errs);b.close()

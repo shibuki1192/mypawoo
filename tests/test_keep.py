@@ -46,6 +46,8 @@ with sync_playwright() as pw:
     put();look();g.wait_for_selector(main+' .fresh:visible');g.click(main+' .fresh');assert g.evaluate('scrollY')==0 and g.locator(main+' .st').first.get_attribute('data-id')=='404'
     # 重ねた画面を開いている間に足されても、iPhoneがキーボードのために後ろの画面をずらしても、閉じたら読んでいた所のまま
     y=read(92);g.click('#menuB');put();look();g.wait_for_selector(main+' .fresh',state='attached');until(lambda:g.locator(main+' .fresh').is_visible());g.evaluate('scrollBy(0,250)');g.go_back();g.wait_for_selector('#menu',state='hidden');g.wait_for_timeout(200);assert abs(top(92)-y)<1.5,(y,top(92))
+    # 動かしている間は待ち、止まってからボタンを出す（途中で位置を合わせると、動きがそこで止まるため）
+    g.click(main+' .fresh');assert g.evaluate('scrollY')==0;y=read(92);put();g.evaluate("()=>{window.T=[];const b=document.querySelector('main section:not([hidden]) .fresh');new MutationObserver(()=>T.push(['button',performance.now()])).observe(b,{attributes:true});const t=performance.now(),go=()=>{scrollBy(0,2);if(performance.now()-t<900)setTimeout(go,30);else T.push(['stop',performance.now()])};go()}");look();g.wait_for_selector(main+' .fresh:visible');t=g.evaluate('T');assert [x[0] for x in t][:2]==['stop','button'] and t[1][1]-t[0][1]>100,t;y=read(92)
     # 会話を読み込む前に返信を開いて閉じても、押したトゥートの所にいる
     send.update(talk=500);y=top(92);g.click(row(92)+' .tm');g.click('.focus [aria-label=返信]');g.wait_for_selector(row(60),state='attached');g.click('#compose .x');g.wait_for_selector('#compose',state='hidden');g.wait_for_timeout(200);assert g.evaluate("Math.abs(document.querySelector('.focus').getBoundingClientRect().top-document.querySelector('#top').offsetHeight)")<3;send.update(talk=0);g.go_back();g.wait_for_selector(row(92));assert abs(top(92)-y)<1.5,(y,top(92))
     # 一番上を見ているときに一覧が長くなりすぎていたら、新しい分だけに戻す
