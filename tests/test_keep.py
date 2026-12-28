@@ -1,6 +1,6 @@
 # 書いたものと読んでいる所を失わないか: 重ねた画面、送信中、新着が足されたとき。押しやすさと、無駄な読み込みをしないことも見る
 src=open(__import__('pathlib').Path(__file__).with_name('test_main.py')).read().split('with sync_playwright')[0];exec(src)
-TAG='とても長いハッシュタグの名前テスト';mine=dict(A);send=dict(wait=0,bad=False,talk=0);socks=[];many=[]
+TAG='とても長いハッシュタグの名前テスト';mine=dict(A);send=dict(wait=0,bad=False,talk=0);socks=[];many=[];chat=[[],[]]
 NSFW=st(98,sensitive=True,media_attachments=[im(4),im(5)])
 def put(**k):posted.insert(0,st(400+len(posted),**k));return posted[0]
 def h7(r):
@@ -12,6 +12,7 @@ def h7(r):
         b=json.loads(q.post_data);return j(put(account={k:v for k,v in mine.items() if k!='source'},content='<p>'+b['status']+'</p>',in_reply_to_id=b.get('in_reply_to_id')))
     if u.path=='/api/v1/statuses/98':return j(NSFW)
     if u.path.endswith('/context') and send['talk']:g.wait_for_timeout(send['talk'])
+    if u.path=='/api/v1/statuses/92/context' and any(chat):return j(dict(ancestors=chat[0],descendants=chat[1]))
     if u.path in('/api/v1/instance','/api/v1/accounts/verify_credentials'):log.append((q.method,u.path,u.query))
     if u.path=='/api/v1/instance':return j(dict(urls=dict(streaming_api='wss://stream.pawoo.net'),configuration=dict(statuses=dict(max_characters=500))))
     if u.path.endswith('verify_credentials'):return j(mine)
@@ -51,7 +52,12 @@ with sync_playwright() as pw:
     # 動かしている間は待ち、止まってからボタンを出す（途中で位置を合わせると、動きがそこで止まるため）
     g.click(main+' .fresh');assert g.evaluate('scrollY')==0;y=read(92);put();g.evaluate("()=>{window.T=[];const b=document.querySelector('main section:not([hidden]) .fresh');new MutationObserver(()=>T.push(['button',performance.now()])).observe(b,{attributes:true});const t=performance.now(),go=()=>{scrollBy(0,2);if(performance.now()-t<900)setTimeout(go,30);else T.push(['stop',performance.now()])};go()}");look();g.wait_for_selector(main+' .fresh:visible');t=g.evaluate('T');assert [x[0] for x in t][:2]==['stop','button'] and t[1][1]-t[0][1]>100,t;y=read(92)
     # 会話を読み込む前に返信を開いて閉じても、押したトゥートの所にいる
-    send.update(talk=500);y=top(92);g.click(row(92)+' .tm');g.click('.focus [aria-label^=返信]');g.wait_for_selector(row(60),state='attached');g.click('#compose .x');g.wait_for_selector('#compose',state='hidden');g.wait_for_timeout(200);assert g.evaluate("Math.abs(document.querySelector('.focus').getBoundingClientRect().top-document.querySelector('#top').offsetHeight)")<3;send.update(talk=0);g.go_back();g.wait_for_selector(row(92));assert abs(top(92)-y)<1.5,(y,top(92))
+    send.update(talk=500);y=top(92);g.click(row(92)+' .tm');g.click('.focus [aria-label^=返信]');g.wait_for_selector(row(60),state='attached');g.click('#compose .x');g.wait_for_selector('#compose',state='hidden');g.wait_for_timeout(200);assert g.evaluate("()=>{const r=document.querySelector('.focus').getBoundingClientRect();return r.top>=document.querySelector('#top').offsetHeight-1&&r.bottom<=document.querySelector('#nav').getBoundingClientRect().top+1}");send.update(talk=0);g.go_back();g.wait_for_selector(row(92));assert abs(top(92)-y)<1.5,(y,top(92))
+    # 会話は新しい順。枝分かれした返信も時刻で並べる。最新を押したときは一番上から、古いものを押したときは押した投稿の全体が見える所から。返信や更新のあとは一番上から
+    at=lambda i,t:st(i,created_at=f'2026-12-{t}:00:00Z');ids=lambda:g.locator(main+' .st').evaluate_all('l=>l.map(e=>e.dataset.id)');seen="()=>{const r=document.querySelector('main section:not([hidden]) .focus').getBoundingClientRect();return r.top>=document.querySelector('#top').offsetHeight-1&&r.bottom<=document.querySelector('#nav').getBoundingClientRect().top+1}"
+    chat[:]=[at(20,'25T01'),at(21,'25T02')],[];g.click(row(92)+' .tm');g.wait_for_selector(row(20));assert ids()==['92','21','20'] and g.evaluate('scrollY')==0 and g.evaluate(seen);g.go_back();g.wait_for_selector(row(93))
+    chat[:]=[at(20,'25T01')],[at(30,'27T01'),at(31,'27T09'),at(32,'27T05')]+[at(33+i,f'28T0{i}') for i in range(8)];g.click(row(92)+' .tm');g.wait_for_selector(row(20));assert ids()==[str(40-i) for i in range(8)]+['31','32','30','92','20'] and g.evaluate('scrollY')>300 and g.evaluate(seen);g.screenshot(path=OUT/'k-old.png')
+    chat[1].append(at(50,'28T09'));g.click('.focus [aria-label^=返信]');g.type('#txt','会話の返事');g.click('#send');g.wait_for_selector(row(50));g.wait_for_timeout(300);assert ids()[0]=='50' and g.evaluate('scrollY')==0;g.screenshot(path=OUT/'k-top.png');chat[:]=[],[];g.go_back();g.wait_for_selector(row(93))
     # 続けて押しても、余分に戻らない。リンクを写し終わるのが遅くても、そのときに開いている画面は閉じない
     tap=lambda *q:g.evaluate("q=>q.forEach(s=>[...document.querySelectorAll(s[0])].find(b=>!s[1]||b.textContent===s[1]).click())",[[x,''] if isinstance(x,str) else x for x in q]);copy=('#menu .mi','リンクをコピー')
     g.evaluate("()=>{navigator.clipboard.writeText=()=>new Promise(f=>setTimeout(f,400))}");g.click(row(92)+' .tm')

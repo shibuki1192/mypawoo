@@ -843,8 +843,10 @@ function notifyPage(start){const s=S,on=sw(),info=h('div'),el=h('section',{class
   const turnOff=run(async()=>{await pushOff(s);s.push=false;saveS(s);toast('通知をオフにしました');navigator.clearAppBadge?.()?.catch(()=>{})},'オフに');
   on.addEventListener('change',()=>on.checked?turnOn():turnOff());draw();push({title:'通知の設定',el});if(start&&canPush()){on.checked=true;turnOn()}}
 
-function thread(s){const el=h('section');const p={title:'投稿',sheet:true,talk:true,sid:s.id,el,reload:async()=>{el.replaceChildren(card(s,true),blank(spinner()));
-    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const all=[...b.d.ancestors,s,...b.d.descendants];if(all.some(x=>x.visibility==='direct'))readDm(all);const c=card(s,true,null,false,'thread');el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight);park()}
+// 会話は新しい順（一番上が最新）。開いたときは、押した投稿の全体が見える所まで動かす。更新や返信のあとは一番上から
+function thread(s){let first=true;const el=h('section');const p={title:'投稿',sheet:true,talk:true,sid:s.id,el,reload:async()=>{el.replaceChildren(card(s,true),blank(spinner()));
+    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const all=[...b.d.ancestors,s,...b.d.descendants];if(all.some(x=>x.visibility==='direct'))readDm(all);const c=card(s,true,null,false,'thread');const make=post('thread');el.replaceChildren(...all.reverse().sort((x,y)=>new Date(y.created_at)-new Date(x.created_at)).map(x=>x===s?c:make(x)).filter(Boolean));
+      if(cur()===p){scrollTo(0,0);if(first){const r=c.getBoundingClientRect();scrollTo(0,Math.min(r.bottom-$('#nav').getBoundingClientRect().top,r.top-$('#top').offsetHeight))}park()}first=false;
       askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv')){const x=f.querySelector('.rx');x?x.before(v):f.append(v)}})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
 // 背景画像を決めていない人には、サーバーが missing.png を返す
 const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};

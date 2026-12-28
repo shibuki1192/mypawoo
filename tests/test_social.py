@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     g.set_input_files('#file',dict(name='a.svg',mimeType='image/png',buffer=b'x'));wait();assert '1本だけ' in g.inner_text('#toast') and g.locator('.up').count()==1
     g.fill('#txt','どうが');g.click('#send');wait(500);assert log[-1][2]['media_ids']==['v1'] and log[-2][1]=='/api/v2/media',log[-2:]
     # 会話のフィルターと、通知のフォローリクエスト
-    REL['blocking']=False;g.locator('.st[data-id="88"] .tm').click();g.wait_for_selector('.flt');assert cards()==['88','70','71'],cards();g.click('#done');wait()
+    REL['blocking']=False;g.locator('.st[data-id="88"] .tm').click();g.wait_for_selector('.flt');assert cards()==['71','70','88'],cards();g.click('#done');wait()
     news[:]=[dict(id='9',type='follow_request',account=J),dict(id='8',type='mention',account=J,status=toot(60,'ひみつ',J,filtered=fl('hide','notifications'))),dict(id='7',type='follow',account=J)]
     g.reload();g.wait_for_selector('.st');g.wait_for_selector('#nav .new');assert g.get_attribute('#nav .new','data-n')=='2';g.click('[data-t=bell]');g.wait_for_selector('.req');shot('s14req');assert g.locator('.nsec .nt').count()==2 and not small(),small()
     g.click('.req .btn');g.wait_for_selector('.req:has-text("承認しました")');assert log[-1][1]=='/api/v1/follow_requests/3/authorize'
