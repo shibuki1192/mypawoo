@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     g.fill('#txt','');cd=c.new_cdp_session(g);cd.send('Input.insertText',dict(text='#'));cd.send('Input.imeSetComposition',dict(text='猫',selectionStart=1,selectionEnd=1));wait(500);assert len(hints())==3,hints();g.click('#hint >> text=#猫写真');wait();assert val()=='#猫写真 ',val()
     g.fill('#txt','');shut();assert not g.locator('dialog[open]').count()
     # 一番せまいとき（返信、注意書き、キーボード）でも、候補と投稿ボタンが見えている範囲に収まる
-    g.locator('.st[data-id="89"] [aria-label=返信]').click();wait();g.click('#cwb');KB(367);T.press_sequentially('@ha');wait(500);shot('b3tight');assert hints() and g.evaluate("(()=>{const y=e=>document.querySelector(e).getBoundingClientRect();return y('#hint button').top>y('#txt').top&&y('#hint').bottom<=y('#send').top&&y('#send').bottom<=367})()")
+    g.locator('.st[data-id="89"] [aria-label^=返信]').click();wait();g.click('#cwb');KB(367);T.press_sequentially('@ha');wait(500);shot('b3tight');assert hints() and g.evaluate("(()=>{const y=e=>document.querySelector(e).getBoundingClientRect();return y('#hint button').top>y('#txt').top&&y('#hint').bottom<=y('#send').top&&y('#send').bottom<=367})()")
     KB(793);shut();g.click('#ask .del');wait(500)
     # プロフィールから書く。開いただけなら、聞かずに閉じる
     g.locator('.st[data-id="89"] .av').click();g.wait_for_selector('.pact .rnd');wait();M=lambda t:(g.click('.pact .rnd'),wait(),shot('b4prof'),it(t))

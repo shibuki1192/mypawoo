@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     # アプリが終了していても、置いてある印を読んで通知タブから始まる。古い印は無視する
     put="([k,at])=>caches.open('fumitoot').then(c=>c.put('open',new Response(JSON.stringify({k,at:Date.now()-at}))))"
     g.evaluate(put,[tag('T3'),0]);g.reload();until(lambda:g.get_attribute('[data-t=bell]','aria-current')=='page')
-    g.evaluate(put,[tag('T3'),90000]);g.reload();g.wait_for_selector('.st');g.wait_for_timeout(500);assert g.get_attribute('[data-t=home]','aria-current')=='page'
+    g.click('[data-t=home]');g.evaluate(put,[tag('T3'),90000]);g.reload();g.wait_for_selector('.st');g.wait_for_timeout(500);assert g.get_attribute('[data-t=home]','aria-current')=='page'
     # オフ
     settings();assert g.is_checked(SW);g.click(SW);until(lambda:'T3' not in state['subs']);until(lambda:not acct()['push']);assert not g.is_checked(SW)
     # 許可済みなら、オンに戻すときログインはいらない。ログアウトで登録も消える

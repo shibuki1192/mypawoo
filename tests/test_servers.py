@@ -77,6 +77,6 @@ with sync_playwright() as pw:
     g.click('#menuB');g.click('#menu >> text=検索');g.wait_for_selector('.tag >> text=#デレラジ');g.click('#back');wait()
     g.click('.toot');g.click('#tagb');g.click('.tg >> nth=0 >> [aria-label$="登録を消す"]');g.click('#ask .del');wait();assert g.locator('.tg').count()==1;g.click('#sheet .x');wait();g.click('#compose .x');wait()
     # 返信の画面では、引用元を1行で見せる。ミュートした人の引用元はすぐ隠す
-    g.click(st(60)+' .act [aria-label=返信]');t=g.inner_text('#compose .to');assert '引用: けん' in t and 'RE:' not in t,t;shot('s8reply');g.click('#compose .x');wait()
+    g.click(st(60)+' .act [aria-label^=返信]');t=g.inner_text('#compose .to');assert '引用: けん' in t and 'RE:' not in t,t;shot('s8reply');g.click('#compose .x');wait()
     g.click(st(60)+' .qt .tx');g.wait_for_selector('.focus[data-id="70"] .act');g.click('.focus [aria-label=その他]');g.click('#menu >> text=この人をミュート');wait(500);g.click('#done');wait();assert 'ミュートかブロック' in g.inner_text(st(60)) and '引用元の本文' not in g.inner_text(st(60))
     print('errs',errs);b.close()

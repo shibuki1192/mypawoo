@@ -97,7 +97,7 @@ with sync_playwright() as pw:
     g.click('.toot');g.fill('#txt','こんにちは https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');print('cnt',g.inner_text('#cnt'),g.input_value('#vis'))
     g.set_input_files('#file',dict(name='a.png',mimeType='image/png',buffer=(OUT/'1login.png').read_bytes()));g.wait_for_selector('.up');shot('6comp')
     g.click('#send');g.wait_for_selector('.st[data-id="200"]');assert not g.locator('dialog[open]').count();shot('7posted')
-    g.locator('.st[data-id="100"] [aria-label=返信]').click();print('reply',g.input_value('#txt'));g.go_back();g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
+    g.locator('.st[data-id="100"] [aria-label^=返信]').click();print('reply',g.input_value('#txt'));g.go_back();g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
     g.locator('.st[data-id="100"] .md button').click();shot('8zoom');assert not g.locator('#view .num').count();g.click('#view button');g.wait_for_timeout(200)
     # 複数画像: 押した画像から開き、横スクロールで切り替わる。閉じるボタンに枠を出さない
     g.locator('.st[data-id="92"] .md button').nth(1).click();g.wait_for_timeout(300);num=lambda:g.inner_text('#view .num');assert num()=='2 / 3',num()
@@ -133,7 +133,7 @@ with sync_playwright() as pw:
         g.locator(sel).nth(i).click();g.wait_for_timeout(250);b=g.locator('#menu').bounding_box();assert b['x']>=8 and b['x']+b['width']<=382 and b['y']>=12 and b['y']+b['height']<=832,b;shot('22menu%d'%i);g.mouse.click(385,5);g.wait_for_timeout(200);assert not g.locator('dialog[open]').count()
     menu('#menuB');menu('.st [aria-label=その他]',0);menu('.st [aria-label=その他]',3)
     # 書きかけの返信は、閉じる前に確認する。キャンセルなら残り、破棄なら閉じる
-    g.locator('.st[data-id="100"] [aria-label=返信]').click();g.type('#txt','途中');g.click('#compose .x');g.wait_for_selector('#ask .del');shot('23ask');g.click('#ask [data-close]');g.wait_for_timeout(200);assert g.locator('#compose[open]').count()==1 and '途中' in g.input_value('#txt') and not g.locator('#ask[open]').count()
+    g.locator('.st[data-id="100"] [aria-label^=返信]').click();g.type('#txt','途中');g.click('#compose .x');g.wait_for_selector('#ask .del');shot('23ask');g.click('#ask [data-close]');g.wait_for_timeout(200);assert g.locator('#compose[open]').count()==1 and '途中' in g.input_value('#txt') and not g.locator('#ask[open]').count()
     g.click('#cwb');assert g.is_visible('#cwt') and g.get_attribute('#cwb','aria-pressed')=='true';g.fill('#cwt','注意');shot('24reply');g.click('#compose .cl button');assert g.input_value('#cwt')=='' and not g.is_visible('#compose .cl button')
     g.go_back();g.click('#ask .del');g.wait_for_timeout(300);assert not g.locator('dialog[open]').count() and g.locator('#me').is_visible()
     # 投稿画面は上の部分を下に引くと閉じる

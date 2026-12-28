@@ -9,14 +9,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="fumitoot">
 <meta name="theme-color" content="#282c37">
+<meta name="color-scheme" content="dark">
 <title>fumitoot</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c5 7 9 11 9 17a9 9 0 0 1-18 0c0-6 4-10 9-17z' fill='%232b74c0'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
-:root{color-scheme:dark;--bg:#1f232b;--panel:#282c37;--ink:#f4f5f8;--sub:#8490ad;--line:#3a4050;--soft:#2c313d;--cover:#c9cbd0;
---main:#2b74c0;--link:#6aaef2;--red:#ff6165;--badge:#e0342f;--fill:#7882a03d;--glass:#2c313dd9;--green:#6fc3ff;--gold:#ffc94d}
+:root{color-scheme:dark;--bg:#1f232b;--panel:#282c37;--ink:#f4f5f8;--sub:#9aa5bf;--line:#3a4050;--soft:#2c313d;--cover:#c9cbd0;
+--main:#2b74c0;--link:#6aaef2;--red:#ff7b7e;--badge:#d92d28;--fill:#7882a03d;--glass:#2c313dd9;--green:#6fc3ff;--gold:#ffc94d}
+/* 文字の色は、うしろの色との差が4.5倍以上になるように選んである。iPhoneの「コントラストを上げる」がオンなら、さらに差をつける */
+@media(prefers-contrast:more){:root{--sub:#c6cee0;--line:#7b86a3;--link:#a3d0ff;--red:#ffa3a5;--main:#22629f;--glass:var(--panel)}:is(.btn,.pill,.seg,.sw,#menu,#ask,#nav .tabs,#nav .toot){outline:1px solid var(--line)!important}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);overflow-anchor:none;-webkit-tap-highlight-color:transparent;font:16px/1.65 -apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
@@ -39,9 +42,11 @@ button:disabled{cursor:default;opacity:.4}
 .cl>button{position:absolute;right:0;top:0;width:44px;height:100%;display:grid;place-items:center;color:var(--sub)}.cl>button svg{width:19px;height:19px}
 .cl>input:placeholder-shown~button{display:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.sw{appearance:none;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:var(--fill);position:relative;transition:background .2s;cursor:pointer}
-.sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:left .2s}
-.sw:checked{background:#30b457}.sw:checked::after{left:22px}
+/* iPhoneの標準のスイッチ（押すと軽くふるえる）が使えるときはそれを使い、使えないときだけ自分で描く */
+.sw{flex:none;margin:0;accent-color:#30b457}
+.sw:not([switch]){appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;transition:background .2s;cursor:pointer}
+.sw:not([switch])::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:left .2s}
+.sw:not([switch]):checked{background:#30b457}.sw:not([switch]):checked::after{left:22px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @keyframes turn{to{transform:rotate(1turn)}}
 /* 読み込み中の印。止まって見えると固まったように見えるので「視差効果を減らす」でも回す */
@@ -61,7 +66,7 @@ button:disabled{cursor:default;opacity:.4}
 /* 全体 */
 #top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-bottom:1px solid #14171d;padding-top:env(safe-area-inset-top)}
 #top>div{max-width:640px;margin:auto;height:47px;display:grid;grid-template-columns:44px 1fr 44px 44px;align-items:center;padding:0 6px}
-#top h1{font-size:17px;margin:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;grid-column:1/-1;grid-row:1;padding:0 92px}
+#top h1:not(.vh){font-size:17px;margin:0;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;grid-column:1/-1;grid-row:1;padding:0 92px}
 #top>div>button:where(:not(#me)){position:relative;width:100%;height:47px;display:grid;place-items:center;color:var(--link);grid-row:1}
 #top svg{width:24px;height:24px}#menuB svg{stroke-width:3.4}
 #top #done{grid-column:3/-1;color:#fff;font-size:15px;font-weight:600;isolation:isolate}#done::before{content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:17px;background:var(--main)}#top #back.lab{grid-column:1/-1;display:flex;width:max-content;max-width:calc(50% - 46px);color:var(--ink);font-size:15px}#back span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -76,7 +81,7 @@ button:disabled{cursor:default;opacity:.4}
 #nav>div{max-width:480px;margin:auto;display:flex;gap:8px}
 #nav .tabs,#nav .toot{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);border-radius:29px;box-shadow:0 0 0 1px #ffffff17,0 6px 20px #0006;pointer-events:auto}
 #nav .tabs{flex:1;display:grid;grid-template-columns:repeat(6,1fr);padding:4px}
-#nav button{display:grid;justify-items:center;align-content:center;gap:1px;height:50px;border-radius:25px;font-size:10px;font-weight:500;color:#a9b3cb;line-height:1.3;position:relative;white-space:nowrap}
+#nav button{display:grid;justify-items:center;align-content:center;gap:1px;height:50px;border-radius:25px;font-size:clamp(10px,2.9vw,11px);letter-spacing:-.02em;font-weight:500;color:#a9b3cb;line-height:1.3;position:relative;white-space:nowrap}
 #nav svg{width:24px;height:24px}
 #nav button[aria-current=page]{color:var(--ink);background:#7882a052}
 #nav .toot{width:58px;height:58px;flex:none;color:var(--link)}
@@ -159,10 +164,12 @@ button:disabled{cursor:default;opacity:.4}
 :is(.acc,.tag)::before{content:"";position:absolute;inset:auto 0 0 16px;height:1px;background:var(--line)}.acc::before{left:70px}
 :is(.acc,.tag)::after{content:"";position:absolute;right:18px;top:calc(50% - 4px);width:8px;height:8px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg)}
 h3{font-size:15px;color:var(--sub);margin:0;padding:18px 16px 6px}
+.past h3{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 0 16px}.past .tag{display:flex;align-items:center;gap:12px;font-weight:400;padding-right:16px}.past .tag::before{left:50px}.past .tag::after{display:none}.past .tag svg{flex:none;color:var(--sub)}.past .tag span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
 .seg{display:flex;margin:10px 16px 8px;padding:2px;border-radius:22px;background:var(--fill)}
-.seg button{flex:1;height:40px;border-radius:20px;font-size:14px;font-weight:500}
-.seg button[aria-pressed=true]{background:#69728c;font-weight:600;box-shadow:0 1px 4px #0004}
+.seg button{position:relative;flex:1;height:40px;border-radius:20px;font-size:14px;font-weight:500}
+.seg button::after{content:"";position:absolute;inset:-2px 0}
+.seg button[aria-pressed=true]{background:#626b84;font-weight:600;box-shadow:0 1px 4px #0004}
 .nsec{background:var(--panel);min-height:calc(100dvh - 110px)}
 .nt{padding:14px 16px 2px;line-height:1.6}
 .nh{display:flex;gap:12px;margin-bottom:12px;font-weight:600;color:#a3b0d0;overflow-wrap:anywhere}.nh svg{width:18px;height:18px;flex:none;margin:2px 0 0 1px;color:var(--link)}.nh.favourite svg{color:#d09a2c}.nh.reblog svg{color:var(--green)}
@@ -206,7 +213,7 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 .tb{position:relative;width:46px;height:44px;display:grid;place-items:center;color:#a9b3cb;font-size:15px;font-weight:600}.tb i{font-style:normal}.tb svg{width:23px;height:23px}
 .tb[aria-pressed=true]{color:var(--link)}.tb:active,.tb:has(select:active){opacity:.45}.tb:has(:disabled){opacity:.4}
 .tb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;appearance:none}:is(.tb,.pop) option{color:var(--ink);background:var(--soft)}
-#compose .part{padding:10px 14px;display:grid;gap:8px;border-top:1px solid var(--line)}#compose .part .field{background:var(--bg);border:0}
+#compose .part{padding:10px 14px;display:grid;gap:8px;border-top:1px solid var(--line)}#compose .part :is(.field,.pill){background:var(--bg);border:0}
 #compose #atp{grid-template-columns:auto 1fr;align-items:center;gap:14px}#at{appearance:none;display:block;height:44px}
 .po button,.up button,.res button,#as button{height:44px;display:grid;place-items:center}
 .po{display:grid;grid-template-columns:1fr 44px}.po button,#as button{color:var(--sub)}.po svg{width:19px;height:19px}
@@ -228,7 +235,7 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #sensl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px;border-top:1px solid var(--line)}
 .pop{position:relative;padding:0}.pop select{appearance:none;background:none;border:0;height:44px;padding:0 36px 0 16px;font-size:16px}.pop svg{position:absolute;right:12px;width:16px;height:16px;pointer-events:none}
 #as{display:grid;grid-template-columns:52px 1fr 44px;gap:12px;align-items:center;line-height:22px}#as img{width:52px;height:52px;border-radius:8px;object-fit:cover}#as b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#as b span{font-weight:400;color:var(--sub);font-size:14px}
-#as a{position:relative;color:#a3b0d0;font-size:15px;text-decoration:none}#as a::after{content:"";position:absolute;inset:-3px -10px -19px 0}#as a:active{opacity:.45}#as button svg{stroke-width:3.4;transform:rotate(90deg)}
+#as a{position:relative;color:#a3b0d0;font-size:15px;text-decoration:none}#as a::after{content:"";position:absolute;inset:-5px -10px -19px 0}#as a:active{opacity:.45}#as button svg{stroke-width:3.4;transform:rotate(90deg)}
 #cnt{margin-left:auto;font-variant-numeric:tabular-nums}#cnt.over{color:var(--red);font-weight:700}
 .up{display:grid;grid-template-columns:64px 1fr 44px;gap:10px;align-items:center}
 .up :is(img,video){width:64px;height:64px;object-fit:cover;border-radius:6px}
@@ -236,14 +243,16 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #file{position:absolute;opacity:0;width:1px;height:1px}
 #view{width:100%;height:100%;max-height:100%;background:#000;border-radius:0;color:#fff}
 #view .strip{display:flex;height:100dvh;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}#view .strip::-webkit-scrollbar{display:none}
-#view .strip>div{flex:0 0 100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always}
+/* 1回押すと、ボタンや説明を隠して画像だけにする。2回続けて押すと拡大（big） */
+#view :is(button,.num,p){transition:opacity .2s}#view.bare :is(button,.num,p){opacity:0;pointer-events:none}#view .strip{touch-action:manipulation}#view .strip.big{overflow:hidden}
+#view .strip>div{flex:0 0 100%;position:relative;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
 #view img{width:100%;height:100%;object-fit:contain;display:block}
 /* 動画は形に合わせた大きさで中央に置く。縦長でも、上の閉じるボタンと再生の操作が重ならないようにする */
 #view .mv{--t:calc(60px + env(safe-area-inset-top));--b:env(safe-area-inset-bottom,0px);display:flex;flex-direction:column;align-items:center}#view .mv::before,#view .mv::after{content:"";flex:1 1 0;min-height:var(--t)}#view .mv::after{min-height:var(--b)}
 #view video{flex:none;width:min(100%,calc((100dvh - var(--t) - var(--b))*var(--r,1.7778)));aspect-ratio:var(--r,1.7778);object-fit:contain;display:block;background:#000}
-#view .num{position:fixed;top:calc(18px + env(safe-area-inset-top));left:14px;padding:3px 12px;border-radius:15px;background:#000a;font-size:14px;font-variant-numeric:tabular-nums;z-index:1;pointer-events:none}
-#view button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1;touch-action:none}
-#view p{overscroll-behavior:contain;position:absolute;inset:auto 0 0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#000a;font-size:14px;max-height:30vh;overflow:auto}
+#view .num{position:fixed;top:calc(18px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));padding:3px 12px;border-radius:15px;background:#000a;font-size:14px;font-variant-numeric:tabular-nums;z-index:1;pointer-events:none}
+#view button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1;touch-action:none}
+#view p{overscroll-behavior:contain;position:absolute;inset:auto 0 0;margin:0;padding:12px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:#000a;font-size:14px;max-height:30vh;overflow:auto}
 /* メニュー: 押したボタンのそばに開く */
 #menu{position:fixed;margin:0;width:max-content;min-width:230px;max-width:min(320px,calc(100% - 16px));max-height:calc(100dvh - 24px);overflow:auto;padding:6px 0;border-radius:22px;background:#333947f2;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 0 0 1px #ffffff14,0 12px 40px #0009}
 #menu[open]{animation:pop .16s ease-out}#menu::backdrop{background:#0b0a1c40}
@@ -251,7 +260,7 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 .mi{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:6px 20px 6px 18px;text-align:left;font-size:17px;line-height:1.35;color:var(--ink);text-decoration:none}.mi svg{flex:none}
 #menu hr{height:1px;margin:6px 18px;border:0;background:#ffffff1f}.mi.del,.sh.del{color:var(--red)}.sh.ok{color:var(--link)}
 /* 取り消せない操作の確認: 下から出る */
-#ask{position:fixed;inset:auto 0 calc(8px + env(safe-area-inset-bottom));margin:0 auto;width:min(420px,calc(100% - 16px));padding:18px 14px 14px;border-radius:32px;background:#333947}
+#ask{position:fixed;inset:auto 0 calc(8px + env(safe-area-inset-bottom));margin:0 auto;width:min(420px,calc(100% - 16px));padding:18px 14px 14px;border-radius:32px;box-shadow:0 0 0 1px #ffffff1f}
 #ask h2{margin:0;font-size:17px;line-height:1.4;text-align:center}#ask p{margin:4px 0 0;font-size:14px;line-height:1.5;color:#b4bdd2;text-align:center;overflow-wrap:anywhere}
 .sh{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:25px;background:var(--fill);font-size:17px;font-weight:600}h2+.sh,p+.sh{margin-top:16px}.sh:active{background:#7882a07a}
 #accs{position:fixed;inset:var(--h,0px) 0 auto;margin:0 auto;width:min(640px,100%);max-height:calc(100dvh - var(--h,0px) - 60px);overflow:auto;border-radius:0;border-bottom:1px solid var(--line)}
@@ -264,6 +273,8 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 #me[aria-expanded=true]>svg{transform:rotate(180deg)}
 #top #me svg{width:14px;height:14px;color:var(--sub);flex:none}
 @media(max-width:600px){#compose,#sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;height:calc(100dvh - env(safe-area-inset-top) - 10px);max-height:none;border-radius:28px 28px 0 0}#sheet{height:calc(100dvh - env(safe-area-inset-top) - 34px)}}
+/* iPhoneを横向きにしたとき。高さが足りないので、余白をつめて「投稿」まで1画面に収める */
+@media(min-width:601px) and (max-height:480px){:is(#compose,#sheet){max-height:calc(100dvh - 8px)}:is(#compose,#sheet) header{padding:4px 12px 2px}#compose .b{gap:8px;padding:2px 16px calc(8px + var(--kb,0px))}#compose textarea{max-height:132px}}
 /* iPhoneでキーボードが出ている間は、画面を見えている範囲（上端 --vt、高さ --vv）にぴったり合わせる。iPhoneが画面をずらしても付いていく。
    高さを節約するため、投稿ボタンは帯の右端に、残り文字数は絵文字の下に移す。余った高さは返信する元のトゥートに使う。130px は見出し・帯・余白の合計、--min は入力欄の高さ（3行。注意書きがあるときは2行） */
 html.kb :is(#compose,#sheet){--gap:calc(env(safe-area-inset-top) + 10px);inset:calc(var(--vt) + var(--gap)) 0 auto;height:calc(var(--vv) - var(--gap));box-shadow:0 200px 0 var(--bg),0 400px 0 var(--bg),0 600px 0 var(--bg)}
@@ -280,6 +291,8 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
 #pop button>div{flex:1}#pop b,#pop span{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.4}#pop b{-webkit-line-clamp:2;font-size:14px;font-weight:600}#pop span{-webkit-line-clamp:1;font-size:13px;color:var(--sub)}
 #pop svg{width:20px;height:20px;flex:none;color:var(--link)}#pop .favourite svg{color:#d09a2c}#pop .reblog svg{color:var(--green)}
 #toast{position:fixed;left:50%;bottom:max(calc(98px + env(safe-area-inset-bottom)),calc(var(--kb,0px) + 12px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:23px;font-size:15px;z-index:20;width:max-content;max-width:calc(100% - 32px);border:0;margin:0;inset-block-start:auto}
+#toast>div{display:flex;align-items:center;gap:6px;margin:-4px -14px -4px 0;line-height:1.45}#toast button{flex:none;min-height:44px;min-width:44px;padding:0 12px;color:#1c5c9f;font-weight:600}
+.note>.pill{margin-top:14px}
 </style>
 </head>
 <body>
@@ -295,16 +308,16 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
   <div class="in">
     <h1>fumitoot</h1><p>自分用のMastodonアプリです。</p>
     <div class="err" role="alert" hidden></div>
-    <form id="lf"><label for="host">サーバー</label><input class="field" id="host" value="pawoo.net" placeholder="例: pawoo.net" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="btn">ログインへ進む</button></form>
+    <form id="lf"><label for="host">サーバー</label><input class="field" id="host" value="pawoo.net" placeholder="例: pawoo.net" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="btn">ログインへ進む</button></form>
     <button class="plain" id="cancel" style="width:100%;margin-top:8px" hidden>キャンセル</button>
   </div>
 </div>
 
 <div id="app" hidden>
-  <header id="top"><div><button id="menuB" aria-label="メニュー"></button><button id="back" aria-label="戻る" hidden></button><button id="me" aria-label="アカウントを切り替える" aria-expanded="false"></button><h1 hidden></h1><button id="done" hidden>完了</button><button id="live"></button><button id="reload" aria-label="更新" hidden></button></div></header>
+  <header id="top"><div><button id="menuB" aria-label="メニュー"></button><button id="back" aria-label="戻る" hidden></button><button id="me" aria-label="アカウントを切り替える" aria-expanded="false"></button><h1 class="vh"></h1><button id="done" hidden>完了</button><button id="live"></button><button id="reload" aria-label="更新" hidden></button></div></header>
   <div id="ptr" aria-hidden="true"><span class="spinner"></span></div>
   <main id="main"></main>
-  <nav id="nav" aria-label="メニュー"><div></div></nav>
+  <nav id="nav" aria-label="タブ"><div></div></nav>
 </div>
 
 <dialog id="compose" aria-label="投稿"><form>
@@ -335,7 +348,7 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
   </div></form></dialog>
 <dialog id="sheet"><header><button type="button" class="x" aria-label="閉じる" data-close></button><h2></h2></header><div class="b"></div></dialog>
 <dialog id="view" aria-label="画像や動画"></dialog>
-<dialog id="ask" aria-label="確認"></dialog>
+<dialog id="ask"></dialog>
 <dialog id="accs" aria-label="アカウントの切り替え"></dialog>
 <dialog id="menu" aria-label="メニュー"></dialog>
 <div id="pop" role="status" popover="manual"></div>
@@ -349,7 +362,7 @@ const $=s=>document.querySelector(s);
 const store={get(k){try{return JSON.parse(localStorage.getItem('potsuri.'+k))}catch{return null}},
   set(k,v){try{localStorage.setItem('potsuri.'+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem('potsuri.'+k)}catch{}}};
-const ICON={mail:'M3 5.5h18v13H3zM3.5 6.5L12 13l8.5-6.5',belloff:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4M4 3.5l16 17',mute:'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5l5 5M20.5 9.5l-5 5',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.7 5.7l12.6 12.6',flag:'M5 21V4M5 4.5h13l-3 4.5 3 4.5H5',filter:'M3.5 5h17l-6.5 8v6l-4-2v-4z',addu:'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2.5 21c0-5 3.5-6 7.5-6 1.5 0 3 .2 4.2.7M18.5 14v7M15 17.5h7',pin:'M9 3.5h6l-.8 6 3.3 3.5h-11l3.3-3.5zM12 13v7.5',draft:'M6 3h8.5L19 7.5V21H6zM14 3.5V8h4.5M9.5 12.5h6M9.5 16.5h4',clip:'M20 11.5l-8.3 8.3a5 5 0 0 1-7.1-7.1l8.7-8.7a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8',vote:'M4 5h16v3.5H4zM4 10.3h10v3.5H4zM4 15.6h13v3.5H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.3l3.5 2',tag:'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16',quote:'M4 5h16v11.5h-9L6.5 20v-3.5H4zM8 9h8M8 12.5h5',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.8 3 6.2 3 8 0M9 9v.8M15 9v.8',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',down:'M5 9l7 7 7-7',check:'M4 12.5l5.5 5.5L20 7',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.5 9h17M3.5 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.5-7.5 2.5 2.5L14 13z',updown:'M8 9.5l4-4 4 4M8 14.5l4 4 4-4',link:'M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18',out:'M18 13v6.5H4.5V6H11M14.5 3.5h6v6M20 4l-9 9',trash:'M4 6.5h16M9 6V3.5h6V6M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
+const ICON={share:'M8 9.5H5.5v11h13v-11H16M12 15V3M8 6.5l4-4 4 4',mail:'M3 5.5h18v13H3zM3.5 6.5L12 13l8.5-6.5',belloff:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4M4 3.5l16 17',mute:'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5l5 5M20.5 9.5l-5 5',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.7 5.7l12.6 12.6',flag:'M5 21V4M5 4.5h13l-3 4.5 3 4.5H5',filter:'M3.5 5h17l-6.5 8v6l-4-2v-4z',addu:'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2.5 21c0-5 3.5-6 7.5-6 1.5 0 3 .2 4.2.7M18.5 14v7M15 17.5h7',pin:'M9 3.5h6l-.8 6 3.3 3.5h-11l3.3-3.5zM12 13v7.5',draft:'M6 3h8.5L19 7.5V21H6zM14 3.5V8h4.5M9.5 12.5h6M9.5 16.5h4',clip:'M20 11.5l-8.3 8.3a5 5 0 0 1-7.1-7.1l8.7-8.7a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8',vote:'M4 5h16v3.5H4zM4 10.3h10v3.5H4zM4 15.6h13v3.5H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.3l3.5 2',tag:'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16',quote:'M4 5h16v11.5h-9L6.5 20v-3.5H4zM8 9h8M8 12.5h5',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.8 3 6.2 3 8 0M9 9v.8M15 9v.8',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',down:'M5 9l7 7 7-7',check:'M4 12.5l5.5 5.5L20 7',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.5 9h17M3.5 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.5-7.5 2.5 2.5L14 13z',updown:'M8 9.5l4-4 4 4M8 14.5l4 4 4-4',link:'M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18',out:'M18 13v6.5H4.5V6H11M14.5 3.5h6v6M20 4l-9 9',trash:'M4 6.5h16M9 6V3.5h6V6M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
 const SOLID={unlock:'M5 10.5h9.5V7.3a2.7 2.7 0 0 1 5.4 0v1.9h2V7.3a4.7 4.7 0 0 0-9.4 0v3.2zM3.5 10.5h13.5v10H3.5z',pause:'M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z',play:'M7 4.5v15l12.5-7.5z',photo:'M3 4.5h18v15H3zM5.5 17h13l-4-5.5-3 3.5-2-2zM8 7a1.7 1.7 0 1 0 0 3.4A1.7 1.7 0 0 0 8 7z',mail:'M2.5 5h19v1.6L12 13 2.5 6.6zM2.5 8.7L12 15l9.5-6.3V19h-19z',clear:'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM8.7 7.3L12 10.6l3.3-3.3 1.4 1.4-3.3 3.3 3.3 3.3-1.4 1.4-3.3-3.3-3.3 3.3-1.4-1.4 3.3-3.3-3.3-3.3z',mark:'M5.5 3h13v18.5L12 16.5l-6.5 5z',user:'M12 3a4.5 4.5 0 0 0-4.5 4.8c0 2 .8 3.6 2 4.6v1.8L4 16.5V21h16v-4.5l-5.5-2.3v-1.8c1.2-1 2-2.6 2-4.6A4.5 4.5 0 0 0 12 3z',home:'M12 3L1.5 12.2h3.2V21h5.1v-5.8h4.4V21h5.1v-8.8h3.2z',bell:'M12 2.2c-.9 0-1.5.7-1.5 1.5C7.6 4.4 6 7 6 10v5l-2 2.6h16L18 15v-5c0-3-1.6-5.6-4.5-6.3 0-.8-.6-1.5-1.5-1.5zM9.6 19a2.4 2.4 0 0 0 4.8 0z',people:'M12 5a3.3 3.3 0 1 0 0 6.6A3.3 3.3 0 0 0 12 5zM6.6 19.4c0-4 2-6.4 5.4-6.4s5.4 2.4 5.4 6.4zM5 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM19 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM1 18c0-3 1.4-4.7 3.9-4.7l1.4.3A8.3 8.3 0 0 0 5 18zM23 18c0-3-1.4-4.7-3.9-4.7l-1.4.3A8.3 8.3 0 0 1 19 18z',star:'M12 2.5l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.7l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z',reply:'M10 4L2 11.5 10 19v-4.5c5 0 8.5 1 12 5.5 0-7.5-4.5-11.5-12-11.5z',lock:'M12 2.5a4.7 4.7 0 0 0-4.7 4.7V10H5.5v11h13V10h-1.8V7.2A4.7 4.7 0 0 0 12 2.5zM9.5 10V7.2a2.5 2.5 0 0 1 5 0V10zM12 13.5a1.5 1.5 0 0 1 .8 2.8V18.5h-1.6v-2.2a1.5 1.5 0 0 1 .8-2.8z'};
 const icon=(n,line)=>{const solid=!line&&SOLID[n];const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class',solid?'i f':'i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',solid||ICON[n]);s.append(p);return s};
 // 要素を作る。文字列は必ずテキストとして入るので、投稿内のHTMLが実行されることはない
@@ -358,14 +371,20 @@ const safeUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'||x.protoco
 const spinner=()=>h('span',{class:'spinner',role:'status','aria-label':'読み込み中'});
 // 読み込み中や、何もないときに、まんなかに出すもの
 const blank=(...k)=>h('div',{class:'note'},...k);
-const sw=at=>h('input',{type:'checkbox',role:'switch',class:'sw',...at});
+const native='switch'in HTMLInputElement.prototype;// iPhoneの標準のスイッチが使えるか（iOS 17.4以降）
+const sw=at=>h('input',{type:'checkbox',role:'switch',switch:native,class:'sw',...at});
+$('#sens').toggleAttribute('switch',native);
 // 中身を書きかえたことを、手で打ったときと同じように知らせる
 const poke=i=>i.dispatchEvent(new Event('input',{bubbles:true}));
 const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
 // 入力欄の右端に、中身を消すボタンを付ける
 const clearable=(i,...pre)=>{const w=h('div',{class:'cl'});i.replaceWith(w);w.append(...pre,i,h('button',{type:'button','aria-label':'入力を消す',onpointerdown:e=>e.preventDefault(),onclick:()=>{i.value='';poke(i);i.focus()}},icon('clear')));return w};
 const flip=(e,on)=>{try{e.togglePopover(on)}catch{}};
-let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;flip(t,false);flip(t,true);clearTimeout(toastT);toastT=setTimeout(flip,3500,t,false)};
+// 下に短く出すお知らせ。長い文は、読み終わる前に消えないよう長めに出す。act は [ボタンの文字, 押したときの動き]。
+// 重ねた画面を開いている間は、その外のボタンは押せないので、ボタンつきのときは中に入れる
+let toastT;const toast=(m,act)=>{const t=$('#toast'),box=act&&upper()||document.body;if(t.parentNode!==box)box.append(t);flip(t,false);flip(t,true);
+  t.replaceChildren(act?h('div',{},h('span',{},m),h('button',{type:'button',onclick:()=>{hideToast();act[1]()}},act[0])):m);clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(act?8000:3500,1500+m.length*110))};
+const hideToast=()=>{clearTimeout(toastT);flip($('#toast'),false)};
 
 /* ---- 通信 ---- */
 const sid=s=>s.host+'/'+s.me.id, own=n=>n+':'+sid(S), accounts=()=>store.get('accounts')||[];
@@ -381,7 +400,7 @@ async function call(host,path,{method='GET',json,form,token,headers={},wait=3000
   try{let r;try{r=await fetch('https://'+host+path,{method,signal:late?.signal,credentials:'omit',headers:{...(json&&{'Content-Type':'application/json'}),...(token&&{Authorization:'Bearer '+token}),...headers},body:json?JSON.stringify(json):form})}
   catch{throw late?.signal.aborted?slow():fail('サーバーに接続できません。通信状態を確認してください。',0)}
   let d=null;try{d=await r.json()}catch{if(late?.signal.aborted)throw slow()}
-  if(!r.ok){const m={401:'ログインの有効期限が切れました。',403:'この操作は許可されていません。',404:'見つかりませんでした。',429:'アクセスが多すぎます。数分待ってから試してください。'}[r.status];throw fail(m||d?.error||`サーバーエラー（${r.status}）`,r.status)}
+  if(!r.ok){const m={401:'ログインの有効期限が切れました。',403:'この操作は許可されていません。',404:'見つかりませんでした。',429:'アクセスが多すぎます。数分待ってから試してください。'}[r.status];throw fail(m||(r.status<500&&d?.error)||`サーバーで問題が起きています（${r.status}）。少し待ってから試してください。`,r.status)}
   return{d,r}}finally{clearTimeout(timer)}
 }
 async function api(path,o={}){const s=S;if(!s)throw fail('ログインしていません。',401);try{return await call(s.host,path,{...o,token:s.token})}catch(e){if(e.status===401&&S===s)drop(e.message);throw e}}
@@ -417,7 +436,7 @@ async function allowed(what,...back){const s=S;if(may(s,'write:'+what))return tr
   if(await ask('サーバーの許可が必要です','許可画面を開く','新しい操作を使うための許可です。サーバーの画面で「承認」を押すと、このアプリに戻ります。一度だけで済みます。',null,true))await guard(()=>renew(s,{back}));return false}
 $('#cancel').onclick=()=>boot();
 function addAccount(){showLogin();$('#host').value='';$('#host').placeholder='例: mstdn.jp';$('#host').focus()}
-function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','draftv','drafts','seen','tags','react','dms'])store.del(own(n));drop()}
+function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','draftv','drafts','seen','tags','react','dms','found'])store.del(own(n));drop()}
 
 /* ---- ダイアログ（スマホの「戻る」で閉じる） ---- */
 let onClose=null,timer,opened=[];// opened は開いている順。投稿画面の上に確認を重ねられる
@@ -433,7 +452,7 @@ document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('cancel',e=>{
   d.addEventListener('close',()=>{const i=opened.findIndex(o=>o[0]===d);if(i<0||d.open)return;for(const[x]of opened.slice(i)){x.close();x.showModal()}if(upper()===d)close()});
   d.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===d&&d.id!=='compose'&&outside(d,e)))close()})});
 // alt を渡すと、赤いボタンの下にもう1つ選択肢を出す（選ぶと 'alt' を返す）。soft なら実行ボタンを赤くしない
-const ask=(title,yes,msg,alt,soft)=>new Promise(res=>{let ok=false;$('#ask').replaceChildren(...[h('h2',{},title),msg&&h('p',{},msg),h('button',{class:'sh '+(soft?'ok':'del'),onclick:()=>{ok=true;close()}},yes),alt&&h('button',{class:'sh',onclick:()=>{ok='alt';close()}},alt),h('button',{class:'sh','data-close':true},'キャンセル')].filter(Boolean));open($('#ask'),()=>res(ok))});
+const ask=(title,yes,msg,alt,soft)=>new Promise(res=>{let ok=false;$('#ask').setAttribute('aria-label',title);$('#ask').replaceChildren(...[h('h2',{},title),msg&&h('p',{},msg),h('button',{class:'sh '+(soft?'ok':'del'),onclick:()=>{ok=true;close()}},yes),alt&&h('button',{class:'sh',onclick:()=>{ok='alt';close()}},alt),h('button',{class:'sh','data-close':true},'キャンセル')].filter(Boolean));open($('#ask'),()=>res(ok))});
 // メニューの項目。f はメニューを閉じてから動く
 const item=(l,ic,f,del)=>h('button',{class:'mi'+(del?' del':''),onclick:()=>{onClose=f;close()}},icon(ic,true),l);
 const linkItem=(l,ic,u)=>h('a',{class:'mi',href:u,target:'_blank',rel:'noopener noreferrer',onclick:()=>close()},icon(ic,true),l);
@@ -442,6 +461,9 @@ function showMenu(at,title,groups){const m=$('#menu'),b=at.getBoundingClientRect
   m.replaceChildren(...(title?[h('div',{class:'t'},title)]:[]),...groups.flatMap((g,i)=>i?[h('hr'),...g]:g),h('button',{class:'vh','data-close':true},'閉じる'));m.style.cssText='';open(m);
   const W=innerWidth,H=innerHeight,w=m.offsetWidth,t=m.offsetHeight,mid=b.left+b.width/2,below=b.bottom+4+t<=H-12,x=Math.max(8,Math.min(W-w-8,mid<W/3?b.left:mid>W*2/3?b.right-w:mid-w/2)),y=below?b.bottom+4:Math.max(12,b.top-4-t);
   m.style.left=x+'px';m.style.top=y+'px';m.style.transformOrigin=`${mid-x}px ${below?0:'100%'}`;m.scrollTop=0}
+
+// リンクを、iPhoneの共有の画面に渡す（メッセージで送る、ほかのアプリで開くなど）
+const share=u=>u&&navigator.share&&h('button',{class:'mi',onclick:()=>{navigator.share({url:u}).catch(e=>{if(e.name!=='AbortError')toast('共有できませんでした。')});close()}},icon('share'),'共有');
 
 /* ---- 表示の部品 ---- */
 const zoomed=()=>visualViewport.scale>1.01;// 2本指で画面を拡大しているか
@@ -472,7 +494,7 @@ function media(s){const list=s.media_attachments;if(!list.length)return null;con
     if((m.type==='video'||m.type==='gifv')&&u){const im=safeUrl(m.preview_url);return h('button',{class:'vd','aria-label':'動画を再生: '+(m.description||'説明なし'),onclick:()=>zoom(list,m)},im&&h('img',{src:im,alt:'',loading:'lazy'}),icon('play'))}
     if(m.type==='image'&&p)return h('button',{'aria-label':'画像を拡大: '+(m.description||'説明なし'),onclick:()=>zoom(list,m)},h('img',{src:p,alt:m.description||'',loading:'lazy'}));
     return blank(u?h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},'添付ファイルを開く'):'表示できない添付です')}))};
-  if(s.sensitive||s.spoiler_text){box.className='md hide';box.append(h('button',{onclick:show},'NSFW画像を表示'))}else show();return box}
+  if(s.sensitive||s.spoiler_text){box.className='md hide';const all=(...t)=>list.every(m=>t.includes(m.type));box.append(h('button',{onclick:show},(s.sensitive?'閲覧注意の':'')+(all('image')?'画像':all('video','gifv')?'動画':'メディア')+'を表示'))}else show();return box}
 function preview(s){const c=s.card,u=c&&safeUrl(c.url);if(!u||!c.title||s.media_attachments.length||s.spoiler_text)return null;const im=!s.sensitive&&safeUrl(c.image);let host='';try{host=new URL(u).host}catch{}
   return h('a',{class:'pv',href:u,target:'_blank',rel:'noopener noreferrer'},im&&h('img',{src:im,alt:'',loading:'lazy'}),h('div',{},h('b',{},c.title),h('span',{},c.provider_name||host)))}
 // 自分のサーバーがプレビューを作れなかった公開の投稿は、投稿元のサーバーに聞く（ログイン情報は送らない）
@@ -492,14 +514,14 @@ function zoom(list,m){const v=$('#view'),film=x=>x.type==='video'||x.type==='gif
   const strip=h('div',{class:'strip',tabindex:'0',autofocus:true,'aria-label':n>1?`${kind}${n}件。横にスクロールで切り替え`:kind,role:'group',
     onscroll:()=>{if(!num||!strip.clientWidth)return;const k=Math.round(strip.scrollLeft/strip.clientWidth);num.textContent=`${k+1} / ${n}`;[...strip.children].forEach((x,j)=>{if(j!==k)x.querySelector('video')?.pause()})}},
     ims.map(o=>film(o.x)?h('div',{class:'mv'},movie(o)):h('div',{},h('img',{src:o.u,alt:o.alt}),o.alt&&h('p',{},o.alt))));
-  v.replaceChildren(...[h('button',{'aria-label':'閉じる','data-close':true},icon('x')),num,strip].filter(Boolean));v.style.background='';pullClose(v,strip);open(v);strip.scrollLeft=i*strip.clientWidth;strip.children[i]?.querySelector('video')?.play().catch(()=>{})}
+  v.replaceChildren(...[h('button',{'aria-label':'閉じる','data-close':true},icon('x')),num,strip].filter(Boolean));v.style.background='';v.classList.remove('bare');pullClose(v,strip);tapZoom(v,strip);open(v);strip.scrollLeft=i*strip.clientWidth;strip.children[i]?.querySelector('video')?.play().catch(()=>{})}
 // 画像を引っぱると閉じる。隣に画像がある向きだけは切り替えに使う。2本指の拡大や長い説明文のスクロールは邪魔しない。動画の下の端は再生位置を動かす所なので使わない
 function pullClose(v,strip){let from=null,x=0,y=0,pull=false,done=false;
   const draw=anim=>{const d=Math.hypot(x,y);strip.style.transition=v.style.transition=anim?'transform .2s,background-color .2s':'';strip.style.transform=d?`translate(${x}px,${y}px)`:'';v.style.background=d?`rgba(0,0,0,${Math.max(.3,1-d/500)})`:''};
   const stop=()=>{x=y=0;if(pull)draw(true);from=null;pull=false};
   // 指を右に動かすと前の画像、左に動かすと次の画像
   const next=x=>x>0?strip.scrollLeft>1:strip.scrollLeft<strip.scrollWidth-strip.clientWidth-1;
-  strip.addEventListener('touchstart',e=>{stop();const p=e.target.closest('p'),mv=e.target.closest('video');if(mv&&(document.fullscreenElement||e.touches[0].clientY>mv.getBoundingClientRect().bottom-70))return;if(done||e.touches.length>1||zoomed()||(p&&p.scrollHeight>p.clientHeight+1))return;const t=e.touches[0];from={x:t.clientX,y:t.clientY,at:e.timeStamp}},{passive:true});
+  strip.addEventListener('touchstart',e=>{stop();const p=e.target.closest('p'),mv=e.target.closest('video');if(mv&&(document.fullscreenElement||e.touches[0].clientY>mv.getBoundingClientRect().bottom-70))return;if(done||e.touches.length>1||zoomed()||strip.classList.contains('big')||(p&&p.scrollHeight>p.clientHeight+1))return;const t=e.touches[0];from={x:t.clientX,y:t.clientY,at:e.timeStamp}},{passive:true});
   strip.addEventListener('touchmove',e=>{if(!from)return;if(e.touches.length>1)return stop();const t=e.touches[0];x=t.clientX-from.x;y=t.clientY-from.y;
     if(!pull){if(Math.hypot(x,y)<4)return;const side=Math.abs(x)>Math.abs(y);
       // 画面の左端から右へのスワイプはiPhone自体の「戻る」なので任せる（二重に戻るのを防ぐ）
@@ -507,6 +529,17 @@ function pullClose(v,strip){let from=null,x=0,y=0,pull=false,done=false;
     e.preventDefault();draw()},{passive:false});
   strip.addEventListener('touchend',e=>{const d=Math.hypot(x,y);if(pull&&(d>110||(d>40&&d/(e.timeStamp-from.at)>.6))){done=true;from=null;close()}else stop()});
   strip.addEventListener('touchcancel',stop)}
+// 画像を2回続けて押すと、押した所を大きくし、もう一度で戻す。大きい間は指で動かして見回せる。1回だけなら、ボタンや説明を隠す・出す
+function tapZoom(v,strip){const BIG=2.5;let im=null,x=0,y=0,last=null,wait,from=null;
+  const put=slow=>{im.style.transition=slow?'transform .25s':'none';im.style.transform=`translate(${x}px,${y}px) scale(${BIG})`};
+  // 画像の端より先へは動かさない
+  const keep=()=>{const W=im.clientWidth,H=im.clientHeight,k=Math.min(W/im.naturalWidth,H/im.naturalHeight)*BIG,lim=(n,m)=>Math.max(-m,Math.min(m,n));x=lim(x,Math.max(0,(im.naturalWidth*k-W)/2));y=lim(y,Math.max(0,(im.naturalHeight*k-H)/2))};
+  strip.addEventListener('click',e=>{if(zoomed()||e.target.closest('video,p'))return;clearTimeout(wait);const twice=last&&e.timeStamp-last.at<350&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<40;last=twice?null:{at:e.timeStamp,x:e.clientX,y:e.clientY};
+    if(!twice){wait=setTimeout(()=>strip.isConnected&&v.classList.toggle('bare'),350);return}
+    if(im){im.style.transition='transform .25s';im.style.transform='';im=null;strip.classList.remove('big');return}
+    if(!e.target.naturalWidth)return;im=e.target;const b=im.getBoundingClientRect();x=(b.left+b.width/2-e.clientX)*(BIG-1);y=(b.top+b.height/2-e.clientY)*(BIG-1);keep();strip.classList.add('big');put(true)});
+  strip.addEventListener('touchstart',e=>{from=im&&e.touches.length===1&&!zoomed()?e.touches[0]:null},{passive:true});
+  strip.addEventListener('touchmove',e=>{if(!from||!im||e.touches.length>1||!e.cancelable)return;e.preventDefault();const t=e.touches[0];x+=t.clientX-from.clientX;y+=t.clientY-from.clientY;from=t;keep();put()},{passive:false})}
 function poll(p,emojis){if(!p)return null;const box=h('form',{class:'poll'});const draw=p=>{const done=p.expired||p.voted;const meta=h('small',{},`${p.votes_count}票、${p.expired?'終了':p.expires_at?new Date(p.expires_at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+'まで':'受付中'}`);
     const base=p.multiple?(p.voters_count||p.votes_count):p.votes_count;
     if(done)box.replaceChildren(...p.options.map((o,i)=>{const n=base&&o.votes_count!=null?Math.round(o.votes_count/base*100):0;const r=h('div',{class:'r'},h('span',{},emojify(o.title,emojis),p.own_votes?.includes(i)?'（投票済み）':''),h('b',{},n+'%'));r.style.setProperty('--p',n+'%');return r}),meta);
@@ -515,7 +548,12 @@ function poll(p,emojis){if(!p)return null;const box=h('form',{class:'poll'});con
 
 // ミュート・ブロックした人（今の一覧からすぐ消すため）。データの by は、その投稿に関わる人の番号
 let away=new Set();const byOf=(...a)=>a.filter(Boolean).map(x=>x.id).join(' ');
-function wipe(id){away.add(id);document.querySelectorAll(`.qt[data-q="${CSS.escape(id)}"]`).forEach(x=>x.replaceWith(noQuote(HID)));document.querySelectorAll(`.st[data-by~="${CSS.escape(id)}"]:not(.focus)`).forEach(x=>x.closest('.pbox')||x.remove())}
+// 消したものを元の場所に戻す動きを返す
+function wipe(id){away.add(id);const k=CSS.escape(id),gone=[],swap=(x,y)=>{x.replaceWith(y);gone.push([y,x])},all=q=>[...document.querySelectorAll(q)],posts=all(`.st[data-by~="${k}"]:not(.focus)`).filter(x=>!x.closest('.pbox'));
+  steady(()=>{all(`.qt[data-q="${k}"]`).forEach(x=>swap(x,noQuote(HID)));posts.forEach(x=>swap(x,document.createComment('')))},posts);
+  return()=>{away.delete(id);steady(()=>gone.forEach(([y,x])=>y.replaceWith(x)))}}
+// 一覧の途中を消したり戻したりしても、今見えているトゥートの位置を動かさない。but は消えるもの
+function steady(f,but=[]){const top=$('#top').offsetHeight,a=!opened.length&&scrollY>0&&[...cur().el.querySelectorAll('.st')].find(x=>x.getBoundingClientRect().bottom>top&&!but.includes(x)),y=a&&a.getBoundingClientRect().top;f();if(a)scrollBy(0,a.getBoundingClientRect().top-y)}
 // 言葉のフィルター。どれに当たるかはサーバーが教えてくれるが、隠すのはアプリの仕事。自分の投稿は隠さない。ctx は今の場所
 function hit(w,ctx){const s=w.reblog||w;if(s.account.id===me.id)return null;const f=[...(s.filtered||[]),...(w!==s&&w.filtered||[])].map(x=>x.filter).filter(f=>f?.context?.includes(ctx)&&!(f.expires_at&&new Date(f.expires_at)<Date.now()));return f.length?{hide:f.some(x=>x.filter_action==='hide'),names:[...new Set(f.map(x=>x.title))]}:null}
 const veil=(w,f,by,make)=>{const el=h('article',{class:'st flt','data-id':(w.reblog||w).id,'data-by':by},h('button',{onclick:()=>el.replaceWith(make())},h('span',{},'フィルター: '+f.names.join('、')),h('b',{},'表示する')));return el};
@@ -554,12 +592,12 @@ function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me
   const body=h('div',{},tx,cont,poll(s.poll,s.emojis),quoted(s,ctx)),md=media(s),cw=cwBtn(s,body);
   // 操作のあと、届いた新しい内容で描き直す。開いた注意書き、続き、画像はそのままにする
   const redraw=n=>{n.card||=s.card;const fresh=again(n);if(cw&&!body.hidden)fresh.querySelector('.cw')?.click();if(cont&&!tx.classList.contains('fold'))fresh.querySelector('.unfold')?.click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);return fresh};
-  const toggle=(act,flag,cls,ic,label,count)=>h('button',{class:cls,'aria-pressed':String(!!s[flag]),'aria-label':label,onclick:e=>guard(async()=>{const was=!!s[flag],{d}=await api(`/api/v1/statuses/${s.id}/${was?'un':''}${act}`,{method:'POST'}),n=d.reblog||d;
+  const toggle=(act,flag,cls,ic,label,count)=>h('button',{class:cls,'aria-pressed':String(!!s[flag]),'aria-label':count>0?`${label}、${count}件`:label,onclick:e=>guard(async()=>{const was=!!s[flag],{d}=await api(`/api/v1/statuses/${s.id}/${was?'un':''}${act}`,{method:'POST'}),n=d.reblog||d;
       n[flag]=!was;redraw(n).querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic,!s[flag]),count?String(count):'');
   const send=(name,on,btn)=>guard(async()=>{const{d}=await api(`/api/v1/statuses/${s.id}/emoji_reactions/${encodeURIComponent(name)}`,{method:on?'PUT':'DELETE'});if(on)store.set(own('react'),[name,...(store.get(own('react'))||[]).filter(x=>x!==name)].slice(0,14));redraw(d.reblog||d)},btn);
   // 部品。並びは、通知・1件の画面・一覧で少しずつ違う
   const can=Array.isArray(s.emoji_reactions),rx=can&&reactions(s,focus,send),rxB=can&&h('button',{class:'rb','aria-label':'絵文字でリアクション',onclick:()=>pickEmoji(x=>send(x,true))},icon('smile'));
-  const reply=n=>h('button',{'aria-label':'返信',onclick:()=>compose(s)},icon('reply'),n),boost=n=>toggle('reblog','reblogged','bt','boost','ブースト',n),noBoost=ic=>h('button',{disabled:true,'aria-label':'ブーストできません'},icon(ic)),star=n=>toggle('favourite','favourited','fav','star','お気に入り',n),rest=h('button',{'aria-label':'その他',onclick:e=>more(s,e.currentTarget)},icon('more'));
+  const reply=n=>h('button',{'aria-label':n>0?`返信、${n}件`:'返信',onclick:()=>compose(s)},icon('reply'),n),boost=n=>toggle('reblog','reblogged','bt','boost','ブースト',n),noBoost=ic=>h('button',{disabled:true,'aria-label':'ブーストできません'},icon(ic)),star=n=>toggle('favourite','favourited','fav','star','お気に入り',n),rest=h('button',{'aria-label':'その他',onclick:e=>more(s,e.currentTarget)},icon('more'));
   const face=(x,cls)=>h('button',{class:cls,'aria-label':x.acct+'のプロフィール',onclick:()=>profile(x.id)},avatar(x)),who=h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),time=(...k)=>h('button',{class:'tm','aria-label':'トゥートを開く',onclick:()=>thread(s)},...k);
   const by=()=>pin?h('div',{class:'by'},icon('pin'),'固定されたトゥート'):w.reblog?h('div',{class:'by'},icon('boost'),h('span',{},nameOf(w.account),'がブースト')):s.in_reply_to_id&&h('div',{class:'by'},icon('reply'),h('span',{},nameOf(a),'が返信'));
   const act=()=>h('div',{class:'act'+(can?' five':'')},reply(!focus&&s.replies_count?String(s.replies_count):''),s.visibility==='direct'||(s.visibility==='private'&&!mine)?noBoost('lock'):boost(!focus&&s.reblogs_count),star(!focus&&s.favourites_count),rxB,rest,VIS[s.visibility]&&h('small',{},VIS[s.visibility]));
@@ -575,6 +613,7 @@ function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me
   el.redo=n=>el.replaceWith(again(n));el.same=redraw;return el}
 function more(s,at){const u=safeUrl(s.url||s.uri);showMenu(at,'',[[
   item(s.bookmarked?'ブックマークを外す':'ブックマークする','mark',()=>guard(async()=>{const on=!s.bookmarked;await api(`/api/v1/statuses/${s.id}/${on?'bookmark':'unbookmark'}`,{method:'POST'});s.bookmarked=on;toast(on?'ブックマークしました':'ブックマークを外しました')})),
+  share(u),
   u&&h('button',{class:'mi',onclick:async()=>{close();try{await navigator.clipboard.writeText(u);toast('リンクをコピーしました')}catch{toast('コピーできませんでした。')}}},icon('link'),'リンクをコピー'),
   u&&linkItem('元のページで開く','out',u)],
   [s.favourites_count>0&&item('お気に入りした人','star',()=>favBy(s)),s.reblogs_count>0&&item('ブーストした人','boost',()=>boostBy(s))],
@@ -614,7 +653,7 @@ function list(path,render,empty,scan){let slow=false;
   const items=h('div'),note=blank(),end=h('div',{class:'more'}),el=h('div',{},items,note,end);let next=path,busy=false,gen=0;const o={el,first:null,ready:false,seen:new Set()};
   const add=(arr,front)=>{const f=arr.filter(x=>!o.seen.has(x.id));f.forEach(x=>o.seen.add(x.id));const n=f.map(render).filter(Boolean);front?items.prepend(...n):items.append(...n)};
   const after=(d,n)=>{next=n;
-    note.hidden=items.childElementCount>0;note.textContent=empty;if(next&&!d.length){note.hidden=false;note.replaceChildren('この先の200件には見つかりませんでした。 ',h('button',{class:'plain',onclick:load},'さらに前を探す'))}o.onload?.()};
+    note.hidden=items.childElementCount>0;note.replaceChildren(...typeof empty==='function'?empty(!next):[empty]);if(next&&!d.length){note.hidden=false;note.replaceChildren('この先の200件には見つかりませんでした。 ',h('button',{class:'plain',onclick:load},'さらに前を探す'))}o.onload?.()};
   const load=async()=>{if(busy||!next)return;busy=true;const g=gen;note.hidden=false;note.replaceChildren(spinner());
     try{const x=await get(next);if(g!==gen)return;o.first||=x.d[0]?.id;add(x.d);o.ready=true;after(x.d,x.next)}
     catch(e){if(g!==gen)return;note.replaceChildren(e.message+' ',h('button',{class:'plain',onclick:()=>{busy=false;load()}},'もう一度読み込む'));return}
@@ -649,13 +688,14 @@ const PULL=50;
   document.addEventListener('touchcancel',stop);
   document.addEventListener('touchend',async()=>{if(!from)return;const p=from.p;if(y<PULL)return stop();from=null;y=0;ptr(PULL,true);
     const wait=new Promise(f=>setTimeout(f,500));try{await p.reload(true)}catch(e){if(S&&cur()===p)toast(e.message)}await wait;if(pulled===p)ptr(0)})}
-function paint(){const p=cur(),sub=!!stack.length,bk=$('#back');if(pulled!==p)ptr(0);[...$('#main').children].forEach(x=>x.hidden=x!==p.el);$('#top h1').textContent=p.title;$('#top h1').hidden=bk.hidden=!sub;$('#me').hidden=$('#menuB').hidden=$('#live').hidden=sub;$('#reload').hidden=!p.reload||!!p.sheet;$('#done').hidden=!p.sheet;
+function paint(){const p=cur(),sub=!!stack.length,bk=$('#back');if(pulled!==p)ptr(0);[...$('#main').children].forEach(x=>x.hidden=x!==p.el);$('#top h1').textContent=p.title;$('#top h1').hidden=false;$('#top h1').classList.toggle('vh',!sub);bk.hidden=!sub;$('#me').hidden=$('#menuB').hidden=$('#live').hidden=sub;$('#reload').hidden=!p.reload||!!p.sheet;$('#done').hidden=!p.sheet;
   bk.classList.toggle('lab',!!p.sheet);bk.replaceChildren(icon('back'),...(p.sheet?[h('span',{},(stack.at(-2)||tabs[tab]).title)]:[]));document.querySelectorAll('#nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,p.y||0);if(!sub&&tab==='bell')seen()}
 function push(p){if(opened.length)return;park();stack.push(p);$('#main').append(p.el);history.pushState({d:stack.length},'');paint()}
 let after=null;
 addEventListener('popstate',e=>{leaving=0;const dl=upper();if(dl){
   if(dl.id==='compose'){keepDraft();if(dirty()){history.pushState({d:stack.length,g:1},'');askLeave();return}settle()}
-  dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.id==='view')dl.replaceChildren();if(!opened.length)scrollTo(0,cur()?.y||0);f?.();setTimeout(announce,300);return}
+  if(dl.id==='sheet'&&unsaved?.()){history.pushState({d:stack.length,g:1},'');leaveSheet();return}
+  dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.contains($('#toast'))){const t=$('#toast'),on=t.matches(':popover-open');(upper()||document.body).append(t);if(on)flip(t,true)}if(dl.id==='view')dl.replaceChildren();if(!opened.length)scrollTo(0,cur()?.y||0);f?.();setTimeout(announce,300);return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint();const f=after;after=null;f?.()});
 function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};goBack(stack.length);return}
   if(t===tab){if(scrollY>50)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else cur().reload?.();return}
@@ -677,7 +717,7 @@ function timeline(title,path,empty,ctx='public'){const l=list(path,post(ctx),emp
     if(n.length<20?!m||mine||(live&&cur()===p&&scrollY<50&&!opened.length):mine&&high(p))return show();
     still(p,()=>{if(p.pending!==n)return;b.textContent=`新しい投稿を表示（${n.length>=20?'20件以上':m+'件'}）`;b.hidden=false})};return p}
 const MAKE={
-  home:()=>timeline('ホーム',T+'home?limit=20','まだ投稿がありません。左上のメニューの検索から、気になる人を探せます。','home'),
+  home:()=>timeline('ホーム',T+'home?limit=20',end=>['まだ投稿がありません。気になる人をフォローすると、ここに出ます。',...end?[h('br'),h('button',{class:'pill',onclick:searchPage},icon('search'),'人を探す')]:[]],'home'),
   local:()=>timeline('ローカル',T+'public?local=true&limit=20','投稿がありません。'),
   media:()=>timeline('メディア',T+'public?local=true&only_media=true&limit=20','画像つきの投稿がありません。'),
   fed:()=>timeline('連合',T+'public?limit=20','投稿がありません。'),
@@ -703,14 +743,19 @@ const tagPage=name=>listPage('#'+name,T+`tag/${encodeURIComponent(name)}?limit=2
 const tagRow=n=>h('button',{class:'tag',onclick:()=>tagPage(n)},'#'+n);
 const favBy=s=>listPage('お気に入り',`/api/v1/statuses/${s.id}/favourited_by?limit=40`,'まだいません。',accRow,true);
 const boostBy=s=>listPage('ブースト',`/api/v1/statuses/${s.id}/reblogged_by?limit=40`,'まだいません。',accRow,true);
-function searchPage(){const hint=()=>h('div',{},blank('人、ハッシュタグ、投稿を探せます。'),myTags().length>0&&h('h3',{},'お気に入りタグ'),myTags().map(x=>tagRow(x.name))),out=h('div',{},hint());const q=h('input',{class:'field',id:'q',type:'search',enterkeyhint:'search','aria-label':'検索する言葉',placeholder:'名前、#タグ、投稿のURL',autocapitalize:'off',autocomplete:'off'});let run=0,wait;
+// 最近の検索は、検索を押したときと、結果を開いたときに覚える（アカウント別に8つまで）
+function searchPage(){const past=()=>store.get(own('found'))||[],keep=()=>{const v=q.value.trim();if(v)store.set(own('found'),[v,...past().filter(x=>x!==v)].slice(0,8))};let run=0,wait,kind='',full=false;
+  const hint=()=>{const l=past(),tags=myTags();return h('div',{},l.length>0&&h('div',{class:'past'},h('h3',{},'最近の検索',h('button',{class:'plain',onclick:()=>{store.del(own('found'));find()}},'消す')),l.map(v=>h('button',{class:'tag',onclick:()=>{q.value=v;find(true)}},icon('clock'),h('span',{},v)))),
+    tags.length>0&&h('h3',{},'お気に入りタグ'),tags.map(x=>tagRow(x.name)),!l.length&&!tags.length&&blank('人、ハッシュタグ、投稿を探せます。'))};
+  const out=h('div'),q=h('input',{class:'field',id:'q',type:'search',enterkeyhint:'search','aria-label':'検索する言葉',placeholder:'名前、#タグ、投稿のURL',autocapitalize:'off',autocomplete:'off'});
+  const[bar,sel]=seg([['','すべて'],['accounts','人'],['hashtags','タグ'],['statuses','投稿']],k=>{kind=k;sel(k);find(full)});sel('');
   // 入力の途中でも探す。よそのサーバーまで探しに行く（resolve）のは「検索」を押したときだけ
-  const find=full=>{clearTimeout(wait);const v=q.value.trim(),n=++run;if(!v){out.replaceChildren(hint());return}if(full||out.querySelector('.note'))out.replaceChildren(blank(spinner()));
-    api('/api/v2/search?'+new URLSearchParams({q:v,resolve:String(!!full),limit:'20'})).then(({d})=>{if(n!==run)return;const k=[];if(d.accounts.length)k.push(h('h3',{},'人'),...d.accounts.map(accRow));if(d.hashtags.length)k.push(h('h3',{},'ハッシュタグ'),...d.hashtags.map(t=>tagRow(t.name)));if(d.statuses.length)k.push(h('h3',{},'投稿'),...d.statuses.map(s=>card(s)));
-      out.replaceChildren(...(k.length?k:[blank(full?'見つかりませんでした。別の言葉で試してください。':'まだ見つかりません。キーボードの「検索」を押すと、ほかのサーバーも探します。')]))}).catch(e=>{if(n===run&&S)out.replaceChildren(blank(e.message))})};
+  const find=far=>{clearTimeout(wait);full=!!far;const v=q.value.trim(),n=++run,k=kind;bar.hidden=!v;if(!v){out.replaceChildren(hint());return}if(full)keep();if(full||!out.querySelector('.hits')||out.dataset.k!==k)out.replaceChildren(blank(spinner()));out.dataset.k=k;
+    api('/api/v2/search?'+new URLSearchParams({q:v,resolve:String(full),limit:k?'40':'20',...(k&&{type:k})})).then(({d})=>{if(n!==run)return;const part=(l,t,f)=>l?.length?[!k&&h('h3',{},t),...l.map(f)]:[],l=[...part(d.accounts,'人',accRow),...part(d.hashtags,'ハッシュタグ',t=>tagRow(t.name)),...part(d.statuses,'投稿',s=>card(s))];
+      out.replaceChildren(l.length?h('div',{class:'hits',onclick:keep},l):blank(full?'見つかりませんでした。別の言葉で試してください。':'まだ見つかりません。キーボードの「検索」を押すと、ほかのサーバーも探します。'))}).catch(e=>{if(n===run&&S)out.replaceChildren(blank(e.message))})};
   const typed=e=>{clearTimeout(wait);if(!q.value)find();else if(!e.isComposing)wait=setTimeout(find,500)};q.addEventListener('input',typed);q.addEventListener('compositionend',()=>{clearTimeout(wait);wait=setTimeout(find,500)});
-  const f=h('form',{class:'find',onsubmit:e=>{e.preventDefault();q.blur();find(true)}},q);clearable(q,icon('search'));
-  push({title:'検索',el:h('section',{},f,out)});q.focus()}
+  const f=h('form',{class:'find',onsubmit:e=>{e.preventDefault();q.blur();find(true)}},q);clearable(q,icon('search'));find();
+  push({title:'検索',el:h('section',{},f,bar,out)});q.focus()}
 function seen(){const f=tabs.bell?.list.first;if(f)store.set(own('seen'),f);badge(tabs.bell?.wait.length||0);if(S.push)clearShade()}
 // 通知タブの赤い印。数は前に通知を開いたあとに届いた件数
 const redDot=(t,l,n)=>{const b=$(`#nav [data-t=${t}]`);b.classList.toggle('new',n>0);b.dataset.n=n>20?'20+':n;n>0?b.setAttribute('aria-label',l+b.dataset.n+'件'):b.removeAttribute('aria-label')};
@@ -805,13 +850,13 @@ function thread(s){const el=h('section');const p={title:'トゥート',sheet:tru
 const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
 const relate=(id,act,json)=>api(`/api/v1/accounts/${encodeURIComponent(id)}/${act}`,{method:'POST',json}).then(x=>x.d);
 // ミュート・ブロック・通報。done には新しい関係が渡る
-async function mute(a,done){if(!await allowed('mutes','prof',a.id))return;await guard(async()=>{const r=await relate(a.id,'mute');wipe(a.id);toast(`@${a.acct} をミュートしました。左上のメニューの「フィルターとミュート」で解除できます。`);done?.(r)})}
+async function mute(a,done){if(!await allowed('mutes','prof',a.id))return;await guard(async()=>{const s=S,r=await relate(a.id,'mute'),back=wipe(a.id);toast(`@${a.acct} をミュートしました。左上のメニューの「フィルターとミュート」で解除できます。`,['取り消す',()=>{if(S===s)undo(a,'unmute',r=>{back();done?.(r)})}]);done?.(r)})}
 async function block(a,done){if(!await allowed('blocks','prof',a.id)||!await ask(`@${a.acct} をブロックしますか？`,'ブロックする','お互いの投稿が見えなくなり、フォローも両方外れます。ブロックを解除しても、フォローは元に戻りません。'))return;await guard(async()=>{const r=await relate(a.id,'block');wipe(a.id);toast('ブロックしました');done?.(r)})}
 const undo=(a,act,done)=>guard(async()=>{const r=await relate(a.id,act);if(!r.muting&&!r.blocking)away.delete(a.id);toast(act==='unmute'?'ミュートを解除しました':'ブロックを解除しました');done?.(r)});
 async function report(a,s){if(!await allowed('reports','prof',a.id))return;const far=a.acct.split('@')[1],tx=h('textarea',{class:'field',rows:4,maxlength:1000,placeholder:'くわしい説明（任意）','aria-label':'くわしい説明'}),fw=sw();
   const box=h('div',{class:'form'},h('p',{},`@${a.acct} ${s?'のこの投稿':''}を、${S.host} の運営に通報します。相手には知らされません。`),
     h('div',{class:'poll'},[['spam','スパム（迷惑な宣伝など）'],['other','そのほか']].map(([v,l],i)=>h('label',{},h('input',{type:'radio',name:'why',value:v,checked:!i}),h('span',{},l)))),tx,far&&h('label',{class:'pr'},h('span',{},`${far} の運営にも送る`),fw),
-    h('button',{type:'button',class:'btn',onclick:e=>guard(async()=>{await api('/api/v1/reports',{method:'POST',json:{account_id:a.id,status_ids:s?[s.id]:[],category:box.querySelector(':checked').value,comment:tx.value.trim(),forward:fw.checked}});if(upper()===$('#sheet')&&box.isConnected)close();toast('通報しました')},e.currentTarget)},'通報する'));sheet('通報',box)}
+    h('button',{type:'button',class:'btn',onclick:e=>guard(async()=>{await api('/api/v1/reports',{method:'POST',json:{account_id:a.id,status_ids:s?[s.id]:[],category:box.querySelector(':checked').value,comment:tx.value.trim(),forward:fw.checked}});unsaved=null;if(upper()===$('#sheet')&&box.isConnected)close();toast('通報しました')},e.currentTarget)},'通報する'));sheet('通報',box);unsaved=()=>!!tx.value.trim()}
 // 人の一覧。行の右か下に操作のボタンを付ける
 const people=(title,path,empty,btns)=>listPage(title,path,empty,a=>{const row=h('div',{class:'man'},accRow(a));row.append(btns(a,()=>row.remove()));return row});
 function reqBtns(a,done){const run=(act,msg)=>async e=>{const b=e.currentTarget.parentNode;if(!await allowed('follows','reqs')||(act==='reject'&&!await ask('このリクエストを拒否しますか？','拒否する')))return;b.inert=true;await guard(async()=>{await api(`/api/v1/follow_requests/${encodeURIComponent(a.id)}/${act}`,{method:'POST'});toast(msg);done(msg)});b.inert=false};
@@ -829,14 +874,15 @@ async function editFilter(f,done){if(!await allowed('filters','filters'))return;
   const old=f?.keywords||[],kw=old.map(k=>({...k})),gone=[],rows=h('div'),named=!f||f.title===old.map(k=>k.keyword).join('、');if(!kw.length)kw.push({keyword:''});
   const draw=()=>rows.replaceChildren(...kw.map((k,i)=>h('div',{class:'po'},h('input',{class:'field',value:k.keyword,placeholder:'隠したい言葉','aria-label':`隠したい言葉${i+1}`,autocapitalize:'off',oninput:e=>{k.keyword=e.target.value}}),h('button',{type:'button','aria-label':`言葉${i+1}を外す`,disabled:kw.length<2,onclick:()=>{if(k.id)gone.push(k.id);kw.splice(i,1);draw()}},icon('x')))));draw();
   const hide=sw({checked:f?.filter_action==='hide'}),cs=CTX.map(([k,l])=>[k,l,sw({checked:!f||f.context.includes(k)})]);
-  const after=msg=>{onClose=()=>{done();for(const p of Object.values(tabs)){p.y=0;p.reload?.()}};close();toast(msg)};
+  const now=()=>JSON.stringify([kw.map(k=>k.keyword.trim()),hide.checked,cs.map(c=>c[2].checked)]),was=now();
+  const after=msg=>{unsaved=null;onClose=()=>{done();for(const p of Object.values(tabs)){p.y=0;p.reload?.()}};close();toast(msg)};
   const save=e=>{const l=kw.filter(k=>k.keyword.trim()),ctx=cs.filter(c=>c[2].checked).map(c=>c[0]);if(!l.length&&!(f&&!old.length))return toast('隠したい言葉を書いてください。');if(!ctx.length)return toast('隠す場所を1つ以上選んでください。');
     // 英単語だけは、別の単語の一部に当たらないよう「まるごと一致」にする（日本語は単語の区切りがないので使わない）
     const attrs=[...l.map(k=>({...(k.id&&{id:k.id}),keyword:k.keyword.trim(),whole_word:k.id?k.whole_word:/^[\w ]+$/.test(k.keyword.trim())})),...[...gone,...kw.filter(k=>k.id&&!k.keyword.trim()).map(k=>k.id)].map(id=>({id,_destroy:true}))];
     guard(async()=>{await api('/api/v2/filters'+(f?'/'+encodeURIComponent(f.id):''),{method:f?'PUT':'POST',json:{title:named&&l.length?l.map(k=>k.keyword.trim()).join('、'):f.title,context:ctx,filter_action:hide.checked?'hide':'warn',keywords_attributes:attrs}});after('保存しました')},e.currentTarget)};
   sheet(f?'隠す言葉を編集':'隠す言葉を追加',h('div',{class:'form'},rows,h('button',{type:'button',class:'pill',onclick:()=>{kw.push({keyword:''});draw();rows.lastChild.firstChild.focus()}},icon('plus'),'言葉を増やす'),
     h('label',{class:'pr'},h('span',{},'完全に隠す',h('small',{},'オフのときは「フィルター」とだけ出て、押すと読めます。')),hide),h('h3',{},'隠す場所'),h('div',{},cs.map(([,l,i])=>h('label',{class:'pr'},h('span',{},l),i))),h('button',{type:'button',class:'btn',onclick:save},'保存'),
-    f&&h('button',{type:'button',class:'plain rd',onclick:async e=>{const b=e.currentTarget;if(await ask('このフィルターを消しますか？','フィルターを消す'))guard(async()=>{await api('/api/v2/filters/'+encodeURIComponent(f.id),{method:'DELETE'});after('フィルターを消しました')},b)}},'フィルターを消す')))}
+    f&&h('button',{type:'button',class:'plain rd',onclick:async e=>{const b=e.currentTarget;if(await ask('このフィルターを消しますか？','フィルターを消す'))guard(async()=>{await api('/api/v2/filters/'+encodeURIComponent(f.id),{method:'DELETE'});after('フィルターを消しました')},b)}},'フィルターを消す')));unsaved=()=>now()!==was}
 
 const setup=()=>`https://${S.host}/settings/profile`;// サーバーの設定ページ
 function profile(id){const s=S,el=h('section'),p={title:'プロフィール',el};const top=h('div',{class:'prof'},spinner()),ls={},U='/api/v1/accounts/'+encodeURIComponent(id),own=id===me.id;
@@ -850,7 +896,7 @@ function profile(id){const s=S,el=h('section'),p={title:'プロフィール',el}
   const follow=async e=>{const b=e.currentTarget,on=r.blocking?'unblock':r.following||r.requested?'unfollow':'follow';if(!await allowed(r.blocking?'blocks':'follows','prof',id))return;
     if(on==='unblock'?!await ask('ブロックを解除しますか？','ブロックを解除',null,null,true):on==='unfollow'&&!await(r.requested?ask('フォローリクエストを取り消しますか？','リクエストを取り消す'):ask('フォローを外しますか？','フォローを外す',a.locked&&'鍵アカウントなので、もう一度フォローするには相手の承認が必要です。')))return;
     if(on==='unblock')return undo(a,on,set);guard(async()=>set(await relate(id,on)),b)};
-  const menu=e=>{const u=safeUrl(a.url);showMenu(e.currentTarget,'',[own||r?.blocking?[]:[item('@つきで投稿','pen',()=>writeTo(a)),item('DMを送る','mail',()=>writeTo(a,true))],[u&&linkItem('元のページで開く','out',u),own&&linkItem('プロフィールを編集','pen',setup())],
+  const menu=e=>{const u=safeUrl(a.url);showMenu(e.currentTarget,'',[own||r?.blocking?[]:[item('@つきで投稿','pen',()=>writeTo(a)),item('DMを送る','mail',()=>writeTo(a,true))],[share(u),u&&linkItem('元のページで開く','out',u),own&&linkItem('プロフィールを編集','pen',setup())],
     r?[r.muting?item('ミュートを解除','mute',async()=>{if(await allowed('mutes','prof',id))undo(a,'unmute',set)}):item('この人をミュート','mute',()=>mute(a,set))]:[],
     own?[]:[r&&!r.blocking&&item('この人をブロック','ban',()=>block(a,set),true),item('通報する','flag',()=>report(a),true)]])};
   const many=(l,n,k,none)=>h('button',{onclick:()=>listPage(l,`${U}/${k}?limit=40`,none,accRow)},l+' ',h('b',{},n.toLocaleString()));
@@ -900,8 +946,10 @@ function setPoll(p){key=null;C.poll=p;const box=$('#pollp');box.hidden=!p;$('#po
     h('div',{class:'pr'},h('span',{},'受付期間'),h('span',{class:'pill pop'},h('select',{'aria-label':'受付期間',onchange:e=>{p.term=+e.target.value;key=null}},[...(p.end?[[0,'今のまま（'+when(p.end)+'）']]:[]),...TERM].map(([n,l])=>h('option',{value:n,selected:n===p.term},l))),icon('updown'))),
     h('label',{class:'pr'},h('span',{},'複数選べるようにする'),sw({checked:p.multi,onchange:e=>{p.multi=e.target.checked;key=null}})),...(p.end?[h('small',{},'選択肢や「複数選べる」を変えると、これまでの票は消えます。')]:[]));
   limit();if(!caps[S.host]?.max)askCaps().then(()=>{if(C.poll===p&&add.isConnected)limit()})}
-// 投稿画面の上に重ねる画面（絵文字、予約した投稿）
-function sheet(title,...kids){const d=$('#sheet');d.setAttribute('aria-label',title);d.querySelector('h2').textContent=title;d.querySelector('.ed')?.remove();d.querySelector('.b').replaceChildren(...kids);open(d);d.scrollTop=0}
+// 下から出して重ねる画面（絵文字、下書き、通報など）。書きかけを消さないため、unsaved が true を返す間は、閉じる前に確認する
+let unsaved=null;
+async function leaveSheet(){const f=unsaved;if(await ask('書きかけの内容を破棄しますか？','破棄する')&&unsaved===f){unsaved=null;close()}}
+function sheet(title,...kids){const d=$('#sheet');unsaved=null;d.setAttribute('aria-label',title);d.querySelector('h2').textContent=title;d.querySelector('.ed')?.remove();d.querySelector('.b').replaceChildren(...kids);open(d);d.scrollTop=0}
 // 絵文字はサーバー独自のもの。ふつうの絵文字はキーボードから入れられる
 const emos={};
 // put を渡すとリアクション用になり、ふつうの絵文字も選べる（検索の欄に打ち込んだものも使える）
@@ -973,7 +1021,9 @@ function swipe(row,front,del){let from=null,x=0,base=0,gone=false;const W=80;
   row.addEventListener('touchend',up);row.addEventListener('touchcancel',up)}
 document.addEventListener('touchstart',e=>{if(shut&&!e.target.closest('.dr')?.contains(shut.row))shut()},{passive:true,capture:true});
 function draftList(){let edit=false;const box=h('div'),ed=h('button',{type:'button',class:'ed',onclick:()=>{edit=!edit;draw()}});
-  const cut=d=>{dropDraft(d.id);if(d.id===C.did){C.did=null;C.text=C.cw='';if(!C.to&&!store.get(own('draft')))store.set(own('draft'),$('#txt').value)}draw()};
+  const cut=d=>{const c=C,k=own('drafts'),was=d.id===c.did&&{did:c.did,text:c.text,cw:c.cw};dropDraft(d.id);if(was){c.did=null;c.text=c.cw='';if(!c.to&&!store.get(own('draft')))store.set(own('draft'),$('#txt').value)}draw();
+    // 書いている途中のものを消したときは、つながりも元に戻す
+    toast('下書きを削除しました',['取り消す',()=>{if(!store.set(k,[...(store.get(k)||[]).filter(x=>x.id!==d.id),d].sort((a,b)=>b.at-a.at)))return toast('元に戻せませんでした。');if(was&&C===c&&!c.did&&!c.busy&&!c.done){Object.assign(c,was);if(!c.to)noDraft()}if(box.isConnected)draw();toast('下書きを元に戻しました')}])};
   const draw=()=>{shut=null;const l=drafts();if(!l.length)edit=false;ed.hidden=!l.length;ed.textContent=edit?'完了':'編集';
     box.replaceChildren(...[!C.did&&written()&&h('button',{type:'button',class:'pill keep',onclick:()=>{if(saveDraft()){draw();toast('下書きに保存しました')}}},icon('draft'),'今の内容を下書きに保存'),
       ...l.map(d=>{const row=h('div',{class:'dr'+(edit?' on':'')},h('button',{type:'button',class:'row1',disabled:edit,style:edit&&'opacity:1',onclick:e=>useDraft(d,e.currentTarget)},h('p',{},d.text.trim()||d.cw||d.poll?.opts.filter(x=>x.trim()).join('、')||''),
@@ -1189,11 +1239,13 @@ function fit(){const v=visualViewport,el=document.documentElement;let vh=v.heigh
   if(on!==el.classList.contains('kb')){el.classList.toggle('kb',on);$(on?'#compose .w>div':'#compose .tools').append($('#cnt'));$(on?'#compose .tools':'#compose .b').append($('#send'));if(on)$('#compose').scrollTop=0}}
 function expectKb(){const k=store.get('kb');if(!(k>120&&k<innerHeight*.7&&narrow.matches&&matchMedia('(pointer:coarse)').matches))return;guess=k;fit();setTimeout(()=>{guess=0;fit()},1200)}
 for(const t of['resize','scroll'])visualViewport.addEventListener(t,fit);document.addEventListener('focusin',()=>[100,350,700].forEach(t=>setTimeout(fit,t)));fit();
-// 投稿画面は上の部分を下に引いて閉じられる
-{const c=$('#compose'),hd=$('#compose header');let y=null,d=0;const back=()=>{c.style.transition='transform .2s';c.style.transform=''};
-  hd.addEventListener('touchstart',e=>{y=e.touches.length>1?null:e.touches[0].clientY;d=0},{passive:true});
-  hd.addEventListener('touchmove',e=>{if(y===null)return;d=Math.max(0,e.touches[0].clientY-y);if(d<8&&!c.style.transform)return;e.preventDefault();c.style.transition='none';c.style.transform=`translateY(${d}px)`},{passive:false});
-  hd.addEventListener('touchend',()=>{if(y===null)return;y=null;if(d>110){close();setTimeout(back,120)}else back()});hd.addEventListener('touchcancel',()=>{y=null;back()})}
+// 下に引いて閉じる。投稿画面は上の部分だけ、そのほかの重ねた画面は、中身が一番上にあるときはどこからでも
+for(const c of['#compose','#sheet'].map($)){let from=null,d=0;const back=()=>{c.style.transition='transform .2s';c.style.transform=''};
+  c.addEventListener('touchstart',e=>{const t=e.touches[0],head=!!e.target.closest('header');d=0;from=e.touches.length<2&&!zoomed()&&(head||(c.id==='sheet'&&c.scrollTop<=0&&!e.target.closest('input,textarea,select')))?{x:t.clientX,y:t.clientY,on:head}:null},{passive:true});
+  c.addEventListener('touchmove',e=>{if(!from)return;const t=e.touches[0],dy=t.clientY-from.y;
+    if(!from.on){if(e.touches.length>1||e.defaultPrevented||!e.cancelable||dy<=Math.abs(t.clientX-from.x)){from=null;return}from.on=true}
+    d=Math.max(0,dy);if(d<8&&!c.style.transform)return;if(e.cancelable)e.preventDefault();c.style.transition='none';c.style.transform=`translateY(${d}px)`},{passive:false});
+  c.addEventListener('touchend',()=>{if(!from)return;from=null;if(d>110){close();setTimeout(back,120)}else if(c.style.transform)back()});c.addEventListener('touchcancel',()=>{from=null;back()})}
 
 /* ---- 起動 ---- */
 document.addEventListener('touchstart',()=>{},{passive:true});// iPhoneで「押している間」の見た目（:active）を効かせる
@@ -1218,12 +1270,15 @@ $('#nav>div').append(h('div',{class:'tabs'}));
 for(const[t,l,i]of TABS)$(t?'#nav .tabs':'#nav>div').append(t?h('button',{'data-t':t,onclick:()=>go(t)},icon(i),l):h('button',{class:'toot','aria-label':'Toot（投稿を書く）',onclick:()=>compose()},icon(i),l));
 async function tick(){if(asleep())return;checkNews();if(live&&!stack.length)try{await tabs[tab].check?.()}catch{}}
 const drawMe=()=>$('#me').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},plainName(me)),h('span',{},S.host)),icon('down'));
-function boot(){$('#login').hidden=true;$('#app').hidden=false;badge(0);drawMe();closeAll();$('#main').replaceChildren();stack=[];tabs={};tab='home';away=new Set();dms=new Map();redDot('dm','',0);history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);told=null;news=[];hidePop();wsN=0;tick();checkDm();listen();if(S.push&&canPush()&&Notification.permission==='granted')pushOn(S).catch(()=>{});fromPush()}
+// iPhoneは、使っていないアプリを裏で終わらせることがある。30分以内に開き直したら、見ていたタブから始める
+const spot=()=>{const p=store.get('spot');return p&&Date.now()-p.at<18e5&&Object.hasOwn(MAKE,p.t)?p.t:'home'};
+const leftAt=()=>{if(S&&!$('#app').hidden)store.set('spot',{t:tab,at:Date.now()})};addEventListener('pagehide',leftAt);document.addEventListener('visibilitychange',()=>{if(document.hidden)leftAt()});
+function boot(t='home'){$('#login').hidden=true;$('#app').hidden=false;badge(0);drawMe();closeAll();$('#main').replaceChildren();stack=[];tabs={};tab=t;away=new Set();dms=new Map();redDot('dm','',0);history.replaceState({d:0},'');tabs[t]=MAKE[t]();$('#main').append(tabs[t].el);paint();clearInterval(timer);timer=setInterval(tick,30000);told=null;news=[];hidePop();wsN=0;tick();checkDm();listen();if(S.push&&canPush()&&Notification.permission==='granted')pushOn(S).catch(()=>{});fromPush()}
 const q=new URLSearchParams(location.search);
 if(q.has('code')||q.has('error')){const p=store.get('pending');history.replaceState({d:0},'',location.pathname);
   if(q.has('error')||!p||p.state!==q.get('state')){S?boot():showLogin(q.has('error')?'ログインが許可されませんでした。':'もう一度ログインしてください。')}
   else finish(q.get('code')).catch(e=>{if(p.want&&S){boot();toast(e.message)}else showLogin(e.message)})}
-else S?boot():showLogin();
+else S?boot(spot()):showLogin();
 }
 </script>
 </body>

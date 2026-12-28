@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     # 投稿したら、その下書きだけ消える
     g.click('#send');wait();x=sent.pop();assert x['status']=='ひとつめを直した' and x['spoiler_text']=='ねたばれ' and x['poll']['options']==['ねこ','いぬ'] and texts()==['まだ保存しない'],x
     # 返信: 閉じるときの確認から保存でき、開くと元のトゥートつきで戻り、返信として送られる
-    rep=lambda i:(g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click(),wait())
+    rep=lambda i:(g.locator(f'.st[data-id="{i}"] [aria-label^=返信]').click(),wait())
     rep(50);g.fill('#txt','@hana つかえます');g.click('#compose .x');wait();assert g.locator('#ask .sh').all_inner_texts()==['破棄する','下書きに保存','キャンセル'];shot('d3ask');g.click('#ask >> text=下書きに保存');wait();assert not g.locator('dialog[open]').count() and D()[0]['to']=='50'
     new();lst();shot('d4list');pick('つかえます');assert 'これ使えませんか' in g.inner_text('#compose .to') and g.inner_text('#compose h2')=='返信';g.click('#send');wait();assert sent.pop()['in_reply_to_id']=='50' and texts()==['まだ保存しない']
     # 返信先が消えていたら、知らせて新しい投稿として開く

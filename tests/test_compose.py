@@ -65,7 +65,7 @@ with sync_playwright() as pw:
     N=box('#toast');assert not N or N['y']+N['height']<=510,N
     # 返信: 元のトゥートが入力欄の上に見える。キーボードが出ていても、元のトゥートから投稿ボタンまで見える
     g.click('#compose .x');g.click('#ask .del');wait();KB=lambda v:(g.evaluate("v=>{Object.defineProperty(visualViewport,'height',{value:v,configurable:true});visualViewport.dispatchEvent(new Event('resize'))}",v),wait())
-    def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click();wait();return g.inner_text('#compose .to')
+    def reply(i):KB(852);g.locator(f'.st[data-id="{i}"] [aria-label^=返信]').click();wait();return g.inner_text('#compose .to')
     x=reply(50);assert 'これ使えませんか？' in x and 'はな' in x and g.input_value('#txt')=='@hana ',x;Q,X=box('#compose .to'),box('#compose .box');assert Q['y']+Q['height']<=X['y'];shot('c9reply')
     def fits(vv):
         KB(vv);H,Q,X,N=box('#compose header'),box('#compose .to'),box('#compose .box'),box('#send');assert H['y']+H['height']<=Q['y']+1 and Q['y']+Q['height']<=X['y'] and X['y']+X['height']<=vv and N['y']>=box('#txt')['y']+box('#txt')['height'] and N['x']+N['width']<=X['x']+X['width'] and box('#txt')['height']>=100,(vv,H,Q,X,N)
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
     x=reply(48);assert 'かくれた' not in x and 'ネタバレ' in x and not g.locator('#compose .to .im').count();KB(510);shot('c12cw');N=box('#send');assert N['y']+N['height']<=510,N;g.click('#compose .to .cw');assert 'かくれた本文' in g.inner_text('#compose .to') and '閲覧注意' in g.inner_text('#compose .to');g.click('#compose .x');wait()
     # 利用者のiPhoneと同じ大きさ（全体793、見える高さ367）。元のトゥート4行と投稿ボタンが全部見える
     KB(793);g.set_viewport_size(dict(width=393,height=793));HOME[0]['content']='<p>ZonePane – Mastodon/Bluesky対応アプリ - App Store<br>apps.apple.com/jp/app/zonepane…<br>@watashi ↑これ使えませんか？</p>';g.reload();g.wait_for_selector('.st')
-    def reply(i):KB(793);g.locator(f'.st[data-id="{i}"] [aria-label=返信]').click()
+    def reply(i):KB(793);g.locator(f'.st[data-id="{i}"] [aria-label^=返信]').click()
     # 前回の高さを覚えていて、キーボードが出る前から合わせておく。出なければ元に戻る
     g.evaluate("localStorage['potsuri.kb']='426'");reply(50);assert g.evaluate("document.documentElement.classList.contains('kb')");X=box('#txt');g.wait_for_timeout(350);X=box('#txt');assert X['y']+X['height']<367,X
     g.wait_for_timeout(1200);assert not g.evaluate("document.documentElement.classList.contains('kb')") and g.locator('#compose .b #send').count()
