@@ -411,10 +411,15 @@ function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));fo
 let onClose=null,timer,opened=[];// opened は開いている順。投稿画面の上に確認を重ねられる
 const closeAll=()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());opened=[];onClose=null};
 const open=(d,cb)=>{if(!opened.length)park();opened.push([d,onClose]);onClose=cb||null;d.showModal();history.pushState({d:stack.length,g:1},'')};
-const close=()=>history.back(), upper=()=>opened.at(-1)?.[0];// upper は一番手前のダイアログ
+// 戻り終わる前にもう一度押されても、余分に戻らない（アプリの外の、ログインの画面まで戻ってしまうため）
+let leaving=0;const goBack=(n=1)=>{if(Date.now()-leaving<500)return;leaving=Date.now();history.go(-n)};
+const close=()=>{if(opened.length)goBack()}, upper=()=>opened.at(-1)?.[0];// upper は一番手前のダイアログ
 // 外側を押すと閉じる。中の空いた所を押しても閉じない（書きかけの入力が消えるため）。投稿画面は外側を押しても閉じない
 const outside=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
-document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();close()}});d.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===d&&d.id!=='compose'&&outside(d,e)))close()})});
+document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();close()}});
+  // Escキーを続けて押すと、ブラウザーが勝手に閉じることがある。開いている順に重ね直してから、いつもの閉じ方をする
+  d.addEventListener('close',()=>{const i=opened.findIndex(o=>o[0]===d);if(i<0||d.open)return;for(const[x]of opened.slice(i)){x.close();x.showModal()}if(upper()===d)close()});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===d&&d.id!=='compose'&&outside(d,e)))close()})});
 // alt を渡すと、赤いボタンの下にもう1つ選択肢を出す（選ぶと 'alt' を返す）。soft なら実行ボタンを赤くしない
 const ask=(title,yes,msg,alt,soft)=>new Promise(res=>{let ok=false;$('#ask').replaceChildren(...[h('h2',{},title),msg&&h('p',{},msg),h('button',{class:'sh '+(soft?'ok':'del'),onclick:()=>{ok=true;close()}},yes),alt&&h('button',{class:'sh',onclick:()=>{ok='alt';close()}},alt),h('button',{class:'sh','data-close':true},'キャンセル')].filter(Boolean));open($('#ask'),()=>res(ok))});
 // メニューの項目。f はメニューを閉じてから動く
@@ -544,7 +549,7 @@ function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me
   el.redo=n=>el.replaceWith(again(n));return el}
 function more(s,at){const u=safeUrl(s.url||s.uri);showMenu(at,'',[[
   item(s.bookmarked?'ブックマークを外す':'ブックマークする','mark',()=>guard(async()=>{const on=!s.bookmarked;await api(`/api/v1/statuses/${s.id}/${on?'bookmark':'unbookmark'}`,{method:'POST'});s.bookmarked=on;toast(on?'ブックマークしました':'ブックマークを外しました')})),
-  u&&h('button',{class:'mi',onclick:async()=>{try{await navigator.clipboard.writeText(u);toast('リンクをコピーしました')}catch{toast('コピーできませんでした。')}close()}},icon('link'),'リンクをコピー'),
+  u&&h('button',{class:'mi',onclick:async()=>{close();try{await navigator.clipboard.writeText(u);toast('リンクをコピーしました')}catch{toast('コピーできませんでした。')}}},icon('link'),'リンクをコピー'),
   u&&linkItem('元のページで開く','out',u)],
   [s.favourites_count>0&&item('お気に入りした人','star',()=>favBy(s)),s.reblogs_count>0&&item('ブーストした人','boost',()=>boostBy(s))],
   ...(s.account.id===me.id?[[item('編集する','pen',()=>edit(s))],[item('投稿を削除','trash',async()=>{if(await ask('この投稿を削除しますか？','削除する','元に戻せません。'))guard(async()=>{await api('/api/v1/statuses/'+s.id,{method:'DELETE'});shown(s.id).forEach(x=>x.remove());toast('削除しました')})},true)]]
@@ -614,11 +619,11 @@ function paint(){const p=cur(),sub=!!stack.length,bk=$('#back');if(pulled!==p)pt
   bk.classList.toggle('lab',!!p.sheet);bk.replaceChildren(icon('back'),...(p.sheet?[h('span',{},(stack.at(-2)||tabs[tab]).title)]:[]));document.querySelectorAll('#nav [data-t]').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,p.y||0);if(!sub&&tab==='bell')seen()}
 function push(p){if(opened.length)return;park();stack.push(p);$('#main').append(p.el);history.pushState({d:stack.length},'');paint()}
 let after=null;
-addEventListener('popstate',e=>{const dl=upper();if(dl){
+addEventListener('popstate',e=>{leaving=0;const dl=upper();if(dl){
   if(dl.id==='compose'){keepDraft();if(dirty()){history.pushState({d:stack.length,g:1},'');askLeave();return}settle()}
   dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.id==='view')dl.replaceChildren();if(!opened.length)scrollTo(0,cur()?.y||0);f?.();setTimeout(announce,300);return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint();const f=after;after=null;f?.()});
-function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};history.go(-stack.length);return}
+function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};goBack(stack.length);return}
   if(t===tab){if(scrollY>50)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else cur().reload?.();return}
   park();tab=t;if(!tabs[t]){tabs[t]=MAKE[t]();$('#main').append(tabs[t].el)}paint()}
 const T='/api/v1/timelines/';
@@ -1094,8 +1099,8 @@ for(const t of['resize','scroll'])visualViewport.addEventListener(t,fit);documen
 document.addEventListener('touchstart',()=>{},{passive:true});// iPhoneで「押している間」の見た目（:active）を効かせる
 let live=store.get('live')!==false;const drawLive=()=>{const b=$('#live');b.replaceChildren(icon(live?'pause':'play'));b.setAttribute('aria-label',live?'自動更新を止める':'自動更新を始める')};drawLive();
 $('#live').onclick=()=>{live=!live;store.set('live',live);drawLive();toast(live?'自動更新を始めました':'自動更新を止めました');if(live)tick()};
-$('#done').onclick=()=>history.go(-stack.length);
-$('#back').onclick=()=>history.back();$('#reload').onclick=async e=>{const b=e.currentTarget;b.classList.add('spin');b.disabled=true;scrollTo(0,0);try{await cur().reload()}finally{b.classList.remove('spin');b.disabled=false}};
+$('#done').onclick=()=>goBack(stack.length);
+$('#back').onclick=()=>goBack();$('#reload').onclick=async e=>{const b=e.currentTarget;b.classList.add('spin');b.disabled=true;scrollTo(0,0);try{await cur().reload()}finally{b.classList.remove('spin');b.disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hangUp();else{wsN=0;tick();listen();fromPush()}});addEventListener('online',()=>{wsN=0;tick();listen()});
 $('#me').onclick=()=>{const d=$('#accs');d.style.setProperty('--h',$('#top').offsetHeight+'px');
   const leave=f=>()=>{if(C.busy){toast('投稿が終わってから操作してください。');return}onClose=f;close()};

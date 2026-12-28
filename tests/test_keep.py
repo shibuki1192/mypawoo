@@ -1,6 +1,7 @@
 # 書いたものと読んでいる所を失わないか: 重ねた画面、送信中、新着が足されたとき。押しやすさと、無駄な読み込みをしないことも見る
 src=open(__import__('pathlib').Path(__file__).with_name('test_main.py')).read().split('with sync_playwright')[0];exec(src)
 TAG='とても長いハッシュタグの名前テスト';mine=dict(A);send=dict(wait=0,bad=False,talk=0);socks=[];many=[]
+NSFW=st(98,sensitive=True,media_attachments=[im(4),im(5)])
 def put(**k):posted.insert(0,st(400+len(posted),**k));return posted[0]
 def h7(r):
     q=r.request;u=urlparse(q.url);qs=parse_qs(u.query);H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}
@@ -9,6 +10,7 @@ def h7(r):
         if send['wait']:g.wait_for_timeout(send['wait'])
         if send['bad']:return j(dict(error='送れませんでした'),500)
         b=json.loads(q.post_data);return j(put(account={k:v for k,v in mine.items() if k!='source'},content='<p>'+b['status']+'</p>',in_reply_to_id=b.get('in_reply_to_id')))
+    if u.path=='/api/v1/statuses/98':return j(NSFW)
     if u.path.endswith('/context') and send['talk']:g.wait_for_timeout(send['talk'])
     if u.path in('/api/v1/instance','/api/v1/accounts/verify_credentials'):log.append((q.method,u.path,u.query))
     if u.path=='/api/v1/instance':return j(dict(urls=dict(streaming_api='wss://stream.pawoo.net'),configuration=dict(statuses=dict(max_characters=500))))
@@ -50,6 +52,16 @@ with sync_playwright() as pw:
     g.click(main+' .fresh');assert g.evaluate('scrollY')==0;y=read(92);put();g.evaluate("()=>{window.T=[];const b=document.querySelector('main section:not([hidden]) .fresh');new MutationObserver(()=>T.push(['button',performance.now()])).observe(b,{attributes:true});const t=performance.now(),go=()=>{scrollBy(0,2);if(performance.now()-t<900)setTimeout(go,30);else T.push(['stop',performance.now()])};go()}");look();g.wait_for_selector(main+' .fresh:visible');t=g.evaluate('T');assert [x[0] for x in t][:2]==['stop','button'] and t[1][1]-t[0][1]>100,t;y=read(92)
     # 会話を読み込む前に返信を開いて閉じても、押したトゥートの所にいる
     send.update(talk=500);y=top(92);g.click(row(92)+' .tm');g.click('.focus [aria-label=返信]');g.wait_for_selector(row(60),state='attached');g.click('#compose .x');g.wait_for_selector('#compose',state='hidden');g.wait_for_timeout(200);assert g.evaluate("Math.abs(document.querySelector('.focus').getBoundingClientRect().top-document.querySelector('#top').offsetHeight)")<3;send.update(talk=0);g.go_back();g.wait_for_selector(row(92));assert abs(top(92)-y)<1.5,(y,top(92))
+    # 続けて押しても、余分に戻らない。リンクを写し終わるのが遅くても、そのときに開いている画面は閉じない
+    tap=lambda *q:g.evaluate("q=>q.forEach(s=>[...document.querySelectorAll(s[0])].find(b=>!s[1]||b.textContent===s[1]).click())",[[x,''] if isinstance(x,str) else x for x in q]);copy=('#menu .mi','リンクをコピー')
+    g.evaluate("()=>{navigator.clipboard.writeText=()=>new Promise(f=>setTimeout(f,400))}");g.click(row(92)+' .tm')
+    for q in((copy,copy),('#menu [data-close]','#menu [data-close]'),(copy,'#menu [data-close]')):
+        g.wait_for_selector('.focus');g.click('.focus [aria-label=その他]');g.wait_for_selector('#menu[open]');tap(*q);g.wait_for_selector('#menu',state='hidden');g.wait_for_timeout(600);assert g.locator('.focus:visible').count()==1 and not g.locator('dialog[open]').count(),q
+    said('リンクをコピーしました');tap('#nav [data-t=bell]','#nav [data-t=bell]');g.wait_for_timeout(300);assert g.get_attribute('[data-t=bell]','aria-current')=='page' and g.is_visible('#menuB');g.click('[data-t=home]')
+    # Escキーを続けて押すと、ブラウザーが勝手に閉じることがある。それでも、確認と書きかけはそのまま残る
+    g.click('.toot');g.type('#txt','書きかけ')
+    for _ in range(3):g.keyboard.press('Escape')
+    g.wait_for_timeout(500);[g.click('#ask [data-close]') for _ in range(g.locator('#ask[open]').count())];g.wait_for_selector('#ask',state='hidden');assert g.locator('#compose[open]').count()==1 and g.input_value('#txt')=='書きかけ';g.click('#compose .x');g.click('#ask .del');g.wait_for_selector('#compose',state='hidden');assert not g.locator('dialog[open]').count()
     # 一番上を見ているときに一覧が長くなりすぎていたら、新しい分だけに戻す
     many[:]=[posted[:3]+[st(300-i) for i in range(17)],[st(399-i) for i in range(301)]];g.click('#nav [data-t=home]');g.wait_for_timeout(700);g.click('#nav [data-t=home]');g.wait_for_selector(row(99));assert g.locator(main+' .st').count()==301;put();look();until(lambda:g.locator(main+' .st').count()==20);assert g.evaluate('scrollY')==0
     # 自分のアイコン、名前、いつもの公開範囲をサーバーで変えたら、アプリにも入る
@@ -57,7 +69,7 @@ with sync_playwright() as pw:
     g.click('.toot');assert g.input_value('#vis')=='private' and g.get_attribute('#as img','src')=='https://pawoo.net/i/7.svg';mine.update(display_name='もっと新しい名前');g.type('#txt','名前');g.click('#send');until(lambda:'もっと新しい名前' in g.inner_text('#me'));assert ls('session')['vis']=='private'
     # 閲覧注意の画像を出すボタンは、トゥート画面でも押せる大きさ。長い名前の戻るボタンは題名に重ならない
     g.click('#menuB');g.click('#menu >> text=検索');g.fill('#q','とても');g.click(main+' .tag');g.wait_for_selector(row(40));g.click(row(40)+' .tm');g.wait_for_selector('.focus');B1,h1=g.locator('#back').bounding_box(),g.evaluate("()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('#top h1'));return r.getBoundingClientRect().left}");assert TAG[:4] in g.inner_text('#back') and B1['height']>=44 and B1['x']+B1['width']<=h1,(B1,h1);g.click('#done');g.wait_for_selector('#me')
-    g.evaluate('scrollTo(0,0)');many[:]=[[st(98,sensitive=True,media_attachments=[im(4),im(5)])]];g.click('#reload');g.wait_for_function("document.querySelectorAll('main section:not([hidden]) .st').length<5");g.click(row(98)+' .tm');g.wait_for_selector('.focus .md.hide');B1=g.locator('.focus .md.hide button').bounding_box();assert B1['height']>=44,B1;g.go_back()
+    g.evaluate('scrollTo(0,0)');many[:]=[[NSFW]];g.click('#reload');g.wait_for_function("document.querySelectorAll('main section:not([hidden]) .st').length<5");g.click(row(98)+' .tm');n=g.wait_for_function("document.querySelector('.focus .md.hide button')?.offsetHeight").json_value();assert n>=44,n;g.go_back()
     # メニューの行は、押している間に文字まで薄くならず、地の色だけが変わる
     g.click('#menuB');B1=g.locator('#menu .mi').first.bounding_box();g.mouse.move(B1['x']+30,B1['y']+20);g.mouse.down();g.wait_for_timeout(250);assert g.evaluate("()=>getComputedStyle(document.querySelector('#menu .mi')).opacity")=='1';g.mouse.move(5,5);g.mouse.up()
     print('errs',errs);b.close()
