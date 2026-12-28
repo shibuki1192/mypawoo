@@ -168,6 +168,8 @@ h3{font-size:15px;color:var(--sub);margin:0;padding:18px 16px 6px}
 .nt .row{grid-template-columns:46px 1fr;gap:11px}.faces{position:relative;height:46px}.faces>button{display:block}.nt .faces .av{width:46px;height:46px}
 .dim .faces>button:first-child .av{width:36px;height:36px}.faces .sub{position:absolute;right:0;bottom:0}.faces .sub::after{content:"";position:absolute;inset:-4px -10px -14px -4px}.nt .faces .sub .av{width:24px;height:24px}
 .nt .hd{align-items:flex-start}
+/* 未読のDM */
+.un{background:#58a6ff14}.un .hd .tm{color:var(--link);font-weight:600}.un .hd .tm::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:var(--link)}
 .nt .tm{display:flex;gap:5px;align-items:center;line-height:22px}.nt .tm svg{width:14px;height:14px}
 .nt>.full{margin-top:10px}.dim .who b,.dim .tx{color:var(--sub);font-weight:400}.dim :is(.faces,.md,.pv){opacity:.65}
 .nt>.act{justify-content:space-between;margin:6px -9px 0}.nt>.act button{width:auto;min-width:44px;padding:0 9px}.act .bm[aria-pressed=true]{color:var(--link)}
@@ -218,6 +220,9 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 /* 左にスワイプすると、右から赤い「削除」が出る */
 .dr>.row1{position:relative;background:var(--bg);touch-action:pan-y}.dr>.cut{position:absolute;inset:0 0 0 auto;min-width:80px;padding:0;background:var(--badge);color:#fff;font-size:15px;font-weight:600;text-align:center}
 .dr p{margin:0;font-size:14px;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.dr .m{display:flex;gap:10px;margin-top:4px;font-size:13px;line-height:18px;color:var(--sub)}.dr .m b{color:var(--link);font-weight:600}.dr .m time{margin-left:auto}
+/* @と#の入力候補。入力欄のすぐ下に横1列で出す */
+#hint{display:flex;gap:8px;overflow:auto hidden;overscroll-behavior:contain;scrollbar-width:none;padding:0 10px;border-top:1px solid var(--line)}#hint[hidden]{display:none}#hint::-webkit-scrollbar{display:none}
+#hint button{flex:none;display:flex;align-items:center;gap:7px;min-width:44px;max-width:240px;height:44px;padding:0 6px;text-align:left;font-size:14px;line-height:17px}#hint img.av{width:28px;height:28px;border-radius:5px}#hint div{min-width:0}#hint :is(b,span){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}#hint span{font-size:12px;font-weight:400;color:var(--sub)}
 #compose label{cursor:pointer}
 #sensl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 14px;border-top:1px solid var(--line)}
 .pop{position:relative;padding:0}.pop select{appearance:none;background:none;border:0;height:44px;padding:0 36px 0 16px;font-size:16px}.pop svg{position:absolute;right:12px;width:16px;height:16px;pointer-events:none}
@@ -259,7 +264,7 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
    高さを節約するため、投稿ボタンは帯の右端に、残り文字数は絵文字の下に移す。余った高さは返信する元のトゥートに使う。130px は見出し・帯・余白の合計、--min は入力欄の高さ（3行。注意書きがあるときは2行） */
 html.kb :is(#compose,#sheet){--gap:calc(env(safe-area-inset-top) + 10px);inset:calc(var(--vt) + var(--gap)) 0 auto;height:calc(var(--vv) - var(--gap));box-shadow:0 200px 0 var(--bg),0 400px 0 var(--bg),0 600px 0 var(--bg)}
 html.kb :is(#compose,#sheet) header{padding:4px 12px}html.kb #compose .b{padding-bottom:8px}html.kb #sheet .b{padding-bottom:24px}
-html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 130px - var(--cw,0px))}html.kb #compose:has(#cwt:not([hidden])){--cw:60px;--min:88px}
+html.kb #compose{--min:102px;--rest:calc(var(--vv) - env(safe-area-inset-top) - 130px - var(--cw,0px) - var(--hn,0px))}html.kb #compose:has(#hint:not([hidden])){--hn:45px}html.kb #compose:has(#cwt:not([hidden])):has(#hint:not([hidden])) .to{display:none}html.kb #compose:has(#cwt:not([hidden])){--cw:60px;--min:88px}
 html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{display:flex;flex-wrap:wrap;align-content:space-between}html.kb #cnt{width:46px;text-align:center;color:var(--sub);font-size:14px;line-height:44px}html.kb #cnt.over{color:var(--red)}
 html.kb #compose .tools{padding-inline:2px 4px}html.kb #send{margin-left:auto;min-width:88px;padding:0 12px}html.kb #send .busy{display:none}
 html.kb #compose textarea{min-height:var(--min);max-height:max(var(--min),calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(var(--min),calc(var(--rest) - 64px))}
@@ -307,6 +312,7 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
     <div class="box">
       <div class="w"><textarea id="txt" placeholder="今なにしてる？" aria-label="本文"></textarea>
         <div><button type="button" class="tb" id="emob" aria-label="絵文字を入れる"></button><button type="button" class="tb" id="atb" aria-label="日時を決めて投稿" aria-pressed="false"></button><button type="button" class="tb" id="tagb" aria-label="お気に入りタグ"></button></div></div>
+      <div id="hint" role="group" aria-label="入力の候補" hidden></div>
       <div id="ups" class="part" hidden></div>
       <label id="sensl" hidden><span>画像を閲覧注意にする</span><input type="checkbox" role="switch" class="sw" id="sens"></label>
       <div id="pollp" class="part" hidden></div>
@@ -334,12 +340,12 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
 <script>
 'use strict';
 {
-const APP='fumitoot', SCOPE='read write:statuses write:media write:favourites write:bookmarks write:follows write:mutes write:blocks write:reports write:filters push';
+const APP='fumitoot', SCOPE='read write:statuses write:media write:favourites write:bookmarks write:follows write:mutes write:blocks write:reports write:filters write:accounts write:conversations push';
 const $=s=>document.querySelector(s);
 const store={get(k){try{return JSON.parse(localStorage.getItem('potsuri.'+k))}catch{return null}},
   set(k,v){try{localStorage.setItem('potsuri.'+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem('potsuri.'+k)}catch{}}};
-const ICON={mute:'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5l5 5M20.5 9.5l-5 5',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.7 5.7l12.6 12.6',flag:'M5 21V4M5 4.5h13l-3 4.5 3 4.5H5',filter:'M3.5 5h17l-6.5 8v6l-4-2v-4z',addu:'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2.5 21c0-5 3.5-6 7.5-6 1.5 0 3 .2 4.2.7M18.5 14v7M15 17.5h7',pin:'M9 3.5h6l-.8 6 3.3 3.5h-11l3.3-3.5zM12 13v7.5',draft:'M6 3h8.5L19 7.5V21H6zM14 3.5V8h4.5M9.5 12.5h6M9.5 16.5h4',clip:'M20 11.5l-8.3 8.3a5 5 0 0 1-7.1-7.1l8.7-8.7a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8',vote:'M4 5h16v3.5H4zM4 10.3h10v3.5H4zM4 15.6h13v3.5H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.3l3.5 2',tag:'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16',quote:'M4 5h16v11.5h-9L6.5 20v-3.5H4zM8 9h8M8 12.5h5',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.8 3 6.2 3 8 0M9 9v.8M15 9v.8',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',down:'M5 9l7 7 7-7',check:'M4 12.5l5.5 5.5L20 7',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.5 9h17M3.5 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.5-7.5 2.5 2.5L14 13z',updown:'M8 9.5l4-4 4 4M8 14.5l4 4 4-4',link:'M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18',out:'M18 13v6.5H4.5V6H11M14.5 3.5h6v6M20 4l-9 9',trash:'M4 6.5h16M9 6V3.5h6V6M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
+const ICON={mail:'M3 5.5h18v13H3zM3.5 6.5L12 13l8.5-6.5',belloff:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4M4 3.5l16 17',mute:'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9.5l5 5M20.5 9.5l-5 5',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.7 5.7l12.6 12.6',flag:'M5 21V4M5 4.5h13l-3 4.5 3 4.5H5',filter:'M3.5 5h17l-6.5 8v6l-4-2v-4z',addu:'M10 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2.5 21c0-5 3.5-6 7.5-6 1.5 0 3 .2 4.2.7M18.5 14v7M15 17.5h7',pin:'M9 3.5h6l-.8 6 3.3 3.5h-11l3.3-3.5zM12 13v7.5',draft:'M6 3h8.5L19 7.5V21H6zM14 3.5V8h4.5M9.5 12.5h6M9.5 16.5h4',clip:'M20 11.5l-8.3 8.3a5 5 0 0 1-7.1-7.1l8.7-8.7a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8',vote:'M4 5h16v3.5H4zM4 10.3h10v3.5H4zM4 15.6h13v3.5H4z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.3l3.5 2',tag:'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16',quote:'M4 5h16v11.5h-9L6.5 20v-3.5H4zM8 9h8M8 12.5h5',smile:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.8 3 6.2 3 8 0M9 9v.8M15 9v.8',plus:'M12 5v14M5 12h14',noboost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3M4 21L20 3',gear:'M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',down:'M5 9l7 7 7-7',check:'M4 12.5l5.5 5.5L20 7',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.5 9h17M3.5 15h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',pen:'M13 5H4v15h15v-9M10 14l1-4 8.5-7.5 2.5 2.5L14 13z',updown:'M8 9.5l4-4 4 4M8 14.5l4 4 4-4',link:'M10 14a4.2 4.2 0 0 0 6 0l3.5-3.5a4.2 4.2 0 0 0-6-6L12 6M14 10a4.2 4.2 0 0 0-6 0l-3.5 3.5a4.2 4.2 0 0 0 6 6L12 18',out:'M18 13v6.5H4.5V6H11M14.5 3.5h6v6M20 4l-9 9',trash:'M4 6.5h16M9 6V3.5h6V6M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6',exit:'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',search:'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21',bell:'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4',star:'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z',boost:'M7 7h11v7M15 11l3 3 3-3M17 17H6v-7M3 13l3-3 3 3',mark:'M6 3h12v18l-6-5-6 5z',more:'M5 12h.01M12 12h.01M19 12h.01',back:'M15 4l-8 8 8 8',reload:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',x:'M5 5l14 14M19 5L5 19',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-6 8-6s8 1 8 6'};
 const SOLID={unlock:'M5 10.5h9.5V7.3a2.7 2.7 0 0 1 5.4 0v1.9h2V7.3a4.7 4.7 0 0 0-9.4 0v3.2zM3.5 10.5h13.5v10H3.5z',pause:'M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z',play:'M7 4.5v15l12.5-7.5z',photo:'M3 4.5h18v15H3zM5.5 17h13l-4-5.5-3 3.5-2-2zM8 7a1.7 1.7 0 1 0 0 3.4A1.7 1.7 0 0 0 8 7z',mail:'M2.5 5h19v1.6L12 13 2.5 6.6zM2.5 8.7L12 15l9.5-6.3V19h-19z',clear:'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM8.7 7.3L12 10.6l3.3-3.3 1.4 1.4-3.3 3.3 3.3 3.3-1.4 1.4-3.3-3.3-3.3 3.3-1.4-1.4 3.3-3.3-3.3-3.3z',mark:'M5.5 3h13v18.5L12 16.5l-6.5 5z',user:'M12 3a4.5 4.5 0 0 0-4.5 4.8c0 2 .8 3.6 2 4.6v1.8L4 16.5V21h16v-4.5l-5.5-2.3v-1.8c1.2-1 2-2.6 2-4.6A4.5 4.5 0 0 0 12 3z',home:'M12 3L1.5 12.2h3.2V21h5.1v-5.8h4.4V21h5.1v-8.8h3.2z',bell:'M12 2.2c-.9 0-1.5.7-1.5 1.5C7.6 4.4 6 7 6 10v5l-2 2.6h16L18 15v-5c0-3-1.6-5.6-4.5-6.3 0-.8-.6-1.5-1.5-1.5zM9.6 19a2.4 2.4 0 0 0 4.8 0z',people:'M12 5a3.3 3.3 0 1 0 0 6.6A3.3 3.3 0 0 0 12 5zM6.6 19.4c0-4 2-6.4 5.4-6.4s5.4 2.4 5.4 6.4zM5 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM19 7.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM1 18c0-3 1.4-4.7 3.9-4.7l1.4.3A8.3 8.3 0 0 0 5 18zM23 18c0-3-1.4-4.7-3.9-4.7l-1.4.3A8.3 8.3 0 0 1 19 18z',star:'M12 2.5l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.7l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z',reply:'M10 4L2 11.5 10 19v-4.5c5 0 8.5 1 12 5.5 0-7.5-4.5-11.5-12-11.5z',lock:'M12 2.5a4.7 4.7 0 0 0-4.7 4.7V10H5.5v11h13V10h-1.8V7.2A4.7 4.7 0 0 0 12 2.5zM9.5 10V7.2a2.5 2.5 0 0 1 5 0V10zM12 13.5a1.5 1.5 0 0 1 .8 2.8V18.5h-1.6v-2.2a1.5 1.5 0 0 1 .8-2.8z'};
 const icon=(n,line)=>{const solid=!line&&SOLID[n];const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class',solid?'i f':'i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',solid||ICON[n]);s.append(p);return s};
 // 要素を作る。文字列は必ずテキストとして入るので、投稿内のHTMLが実行されることはない
@@ -407,7 +413,7 @@ async function allowed(what,...back){const s=S;if(may(s,'write:'+what))return tr
   if(await ask('サーバーの許可が必要です','許可画面を開く','新しい操作を使うための許可です。サーバーの画面で「承認」を押すと、このアプリに戻ります。一度だけで済みます。',null,true))await guard(()=>renew(s,{back}));return false}
 $('#cancel').onclick=()=>boot();
 function addAccount(){showLogin();$('#host').value='';$('#host').placeholder='例: mstdn.jp';$('#host').focus()}
-function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','drafts','seen','tags','react'])store.del(own(n));drop()}
+function logout(){const s=S;pushOff(s,true).catch(()=>{}).then(()=>revoke(s));for(const n of['draft','draftv','drafts','seen','tags','react','dms'])store.del(own(n));drop()}
 
 /* ---- ダイアログ（スマホの「戻る」で閉じる） ---- */
 let onClose=null,timer,opened=[];// opened は開いている順。投稿画面の上に確認を重ねられる
@@ -557,14 +563,22 @@ function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me
     h('div',{class:'ppl'},h('button',{disabled:!s.reblogs_count,onclick:()=>boostBy(s)},icon('boost'),`${s.reblogs_count}件のブースト`),h('button',{disabled:!s.favourites_count,onclick:()=>favBy(s)},icon('star'),`${s.favourites_count}件のお気に入り`)),act()];
   const el=h('article',{class:'st'+(focus?' focus':'')+(nt?' nt':'')+(nt?.dim?' dim':''),'data-id':s.id,'data-by':byOf(a,w.account,nt?.actor),onclick:!focus&&(e=>{if(!e.target.closest('button,a,input,label,video,audio,form')&&!String(getSelection()))thread(s)})},
     nt?noticed():focus?alone():[by(),h('div',{class:'row'},face(a),h('div',{},h('div',{class:'bd'},h('div',{class:'hd'},who,time(ago(s.created_at))),cw,body,md,rx),act()))]);
-  el.redo=n=>el.replaceWith(again(n));return el}
+  el.redo=n=>el.replaceWith(again(n));el.same=redraw;return el}
 function more(s,at){const u=safeUrl(s.url||s.uri);showMenu(at,'',[[
   item(s.bookmarked?'ブックマークを外す':'ブックマークする','mark',()=>guard(async()=>{const on=!s.bookmarked;await api(`/api/v1/statuses/${s.id}/${on?'bookmark':'unbookmark'}`,{method:'POST'});s.bookmarked=on;toast(on?'ブックマークしました':'ブックマークを外しました')})),
   u&&h('button',{class:'mi',onclick:async()=>{close();try{await navigator.clipboard.writeText(u);toast('リンクをコピーしました')}catch{toast('コピーできませんでした。')}}},icon('link'),'リンクをコピー'),
   u&&linkItem('元のページで開く','out',u)],
   [s.favourites_count>0&&item('お気に入りした人','star',()=>favBy(s)),s.reblogs_count>0&&item('ブーストした人','boost',()=>boostBy(s))],
-  ...(s.account.id===me.id?[[item('編集する','pen',()=>edit(s))],[item('投稿を削除','trash',async()=>{if(await ask('この投稿を削除しますか？','削除する','元に戻せません。'))guard(async()=>{await api('/api/v1/statuses/'+s.id,{method:'DELETE'});shown(s.id).forEach(x=>x.remove());toast('削除しました')})},true)]]
+  // 会話の通知は、自分が書いたか、自分あての投稿でだけ止められる
+  [(s.muted||s.account.id===me.id||s.mentions?.some(m=>m.id===me.id))&&item(s.muted?'会話のミュートを解除':'この会話をミュート',s.muted?'bell':'belloff',()=>hush(s))],
+  ...(s.account.id===me.id?[[item('編集する','pen',()=>edit(s)),s.visibility!=='direct'&&item(s.pinned?'固定を外す':'プロフィールに固定','pin',()=>pin(s))],[item('削除して書き直す','draft',()=>redraft(s),true),item('投稿を削除','trash',async()=>{if(await ask('この投稿を削除しますか？','削除する','元に戻せません。'))guard(async()=>{await api('/api/v1/statuses/'+s.id,{method:'DELETE'});shown(s.id).forEach(x=>x.remove());toast('削除しました')})},true)]]
     :[[item('この人をミュート','mute',()=>mute(s.account))],[item('この人をブロック','ban',()=>block(s.account),true),item('通報する','flag',()=>report(s.account,s),true)]])])}
+// 固定や会話のミュートを変えたら、ほかの一覧に出ている同じトゥートにも伝える
+const same=(s,k,on)=>{s[k]=on;return d=>{const n={...(d.reblog||d),[k]:on};shown(s.id).forEach(x=>x.same?.(n))}};
+async function pin(s){if(!await allowed('accounts','prof',me.id))return;const on=!s.pinned;await guard(async()=>{
+  const{d}=await api(`/api/v1/statuses/${s.id}/${on?'pin':'unpin'}`,{method:'POST'}).catch(e=>{throw on&&e.status===422?fail('固定できませんでした。固定できる数の上限（多くのサーバーで5件）かもしれません。古い固定を外してから試してください。',422):e});
+  same(s,'pinned',on)(d);for(const p of stack)p.pins?.();toast(on?'プロフィールに固定しました':'固定を外しました')})}
+async function hush(s){if(!await allowed('mutes'))return;const on=!s.muted;await guard(async()=>{const{d}=await api(`/api/v1/statuses/${s.id}/${on?'mute':'unmute'}`,{method:'POST'});same(s,'muted',on)(d);toast(on?'この会話の通知を止めました。同じメニューから戻せます。':'この会話の通知を元に戻しました')})}
 const shown=id=>document.querySelectorAll(`.st[data-id="${CSS.escape(id)}"]`);// 今どこかの一覧に出ている、同じトゥート
 const accRow=a=>h('button',{class:'acc',onclick:()=>profile(a.id)},avatar(a),h('div',{},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)));
 const NT={mention:['reply','さんから返信が届きました'],reblog:['boost','さんがあなたの投稿をブーストしました'],favourite:['star','さんがあなたの投稿をお気に入りに登録しました'],follow:['user','さんにフォローされました'],follow_request:['user','さんからフォローリクエストが届きました'],status:['bell','さんが投稿しました'],update:['pen','さんが投稿を編集しました'],emoji_reaction:['smile','さんがあなたの投稿にリアクションしました'],quote:['quote','さんがあなたの投稿を引用しました'],quoted_update:['pen','さんが、あなたが引用した投稿を編集しました']};
@@ -669,7 +683,7 @@ const MAKE={
     p.top=()=>{if(k!=='a')pick('a');up();p.show()};p.all=()=>k==='a';
     const [bar,sel]=seg([['a','すべて'],['r','返信']],pick);sel('a');
     p.el=h('section',{class:'nsec'},bar,nb,box);return p},
-  dm:()=>onePage('DM','/api/v1/conversations?limit=20','DMはまだありません。',c=>c.last_status&&card(c.last_status))
+  dm:()=>onePage('DM',DMS,'DMはまだありません。',c=>{if(!c.last_status)return null;dms.set(c.id,c);const el=h('div',{'data-c':c.id,role:'group'},card(c.last_status));dmMark(el,c);return el})
 };
 // 並んだボタンで一覧を切り替える。sel(番号) で、選んでいるものの見た目を変える
 const seg=(items,pick)=>{const bar=h('div',{class:'seg'},items.map(([k,l])=>h('button',{'data-k':k,onclick:()=>pick(k)},l)));return[bar,k=>{for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.k===k)}]};
@@ -690,7 +704,23 @@ function searchPage(){const hint=()=>h('div',{},blank('人、ハッシュタグ�
   push({title:'検索',el:h('section',{},f,out)});q.focus()}
 function seen(){const f=tabs.bell?.list.first;if(f)store.set(own('seen'),f);badge(tabs.bell?.wait.length||0);if(S.push)clearShade()}
 // 通知タブの赤い印。数は前に通知を開いたあとに届いた件数
-function badge(n){const b=$('#nav [data-t=bell]');b.classList.toggle('new',n>0);b.dataset.n=n>20?'20+':n;n>0?b.setAttribute('aria-label',`通知、新着${b.dataset.n}件`):b.removeAttribute('aria-label');if(S?.push)try{(n>0?navigator.setAppBadge?.(n):navigator.clearAppBadge?.())?.catch(()=>{})}catch{}}
+const redDot=(t,l,n)=>{const b=$(`#nav [data-t=${t}]`);b.classList.toggle('new',n>0);b.dataset.n=n>20?'20+':n;n>0?b.setAttribute('aria-label',l+b.dataset.n+'件'):b.removeAttribute('aria-label')};
+function badge(n){redDot('bell','通知、新着',n);if(S?.push)try{(n>0?navigator.setAppBadge?.(n):navigator.clearAppBadge?.())?.catch(()=>{})}catch{}}
+
+/* ---- DMの未読 ---- */
+// 未読かどうかはサーバーが知らせてくる。読んだことをサーバーに伝えるには許可（write:conversations）がいるので、
+// 許可がなくても印が消えるよう、読んだDMの番号を端末にも覚えておく（read）。
+// base は初めて確認したときの一番新しいDM。それより前は、ずっと未読のまま残っていたものが多いので、読んだことにする
+const DMS='/api/v1/conversations?limit=20';let dms=new Map();
+const unread=c=>{const k=store.get(own('dms')),l=c.last_status;return!!(k&&l&&c.unread&&l.account.id!==me.id&&!away.has(l.account.id)&&newer(l.id,k.base)&&!k.read.includes(l.id))};
+function dmMark(el,c){const on=unread(c);el.classList.toggle('un',on);el.setAttribute('aria-label',on?'未読のDM':'DM')}
+function drawDm(){redDot('dm','DM、未読',[...dms.values()].filter(unread).length);for(const el of document.querySelectorAll('[data-c]'))dmMark(el,dms.get(el.dataset.c))}
+async function checkDm(){const s=S;try{const{d}=await api(DMS);if(S!==s)return;const l=d.map(c=>c.last_status?.id).filter(Boolean);
+  if(!store.get(own('dms')))store.set(own('dms'),{base:l.reduce((a,b)=>newer(b,a)?b:a,'0'),read:[]});for(const c of d)dms.set(c.id,c);drawDm();
+  if(tabs.dm&&high(tabs.dm)&&!opened.length)await tabs.dm.reload(true)}catch{}}
+// 会話を開いたら、その中に最後のトゥートがあるDMを読んだことにする
+function readDm(l){const k=store.get(own('dms')),ids=new Set(l.map(x=>x.id));if(!k)return;for(const c of dms.values())if(ids.has(c.last_status?.id)&&unread(c)){k.read.push(c.last_status.id);if(may(S,'write:conversations'))api(`/api/v1/conversations/${encodeURIComponent(c.id)}/read`,{method:'POST'}).catch(()=>{})}
+  store.set(own('dms'),{...k,read:k.read.slice(-300)});drawDm()}
 
 /* ---- 通知をすぐ受け取る ---- */
 const newer=(a,b)=>a.length!==b.length?a.length>b.length:a>b;// 番号は桁が大きいので文字のまま比べる
@@ -707,6 +737,7 @@ const asleep=()=>!S||document.hidden||$('#app').hidden;
 function checkNews(){if(asleep())return;if(asking===S){again=true;return}const s=asking=S;again=false;
   const last=store.get(own('seen'));return api('/api/v1/notifications?limit=21'+(last?'&since_id='+last:'')).then(({d})=>{if(S!==s)return;const mark=store.get(own('seen'));
     const i=d.findIndex(n=>n.id===mark);const un=(i<0?d.filter(n=>!mark||newer(n.id,mark)):d.slice(0,i)).filter(n=>!away.has(n.account?.id)&&!(n.status&&hit(n.status,'notifications')?.hide));badge(un.length);
+    if(told!==null&&d.some(n=>n.status?.visibility==='direct'&&newer(n.id,told)))checkDm();
     if(told!==null)news=[...un.filter(n=>newer(n.id,told)&&!(n.status&&hit(n.status,'notifications'))),...news];const top=d[0]?.id||mark||'0';if(told===null||newer(top,told))told=top;
     announce();tabs.bell?.add(d)}).catch(()=>{}).finally(()=>{if(asking===s)asking=null;if(again&&S===s){again=false;checkNews()}})}
 // サーバーとつないだままにして、通知が届いた合図をもらう。切れたら間をあけてつなぎ直す（その間も30秒ごとの確認は続く）
@@ -758,8 +789,8 @@ function notifyPage(start){const s=S,on=sw(),info=h('div'),el=h('section',{class
   const turnOff=run(async()=>{await pushOff(s);s.push=false;saveS(s);toast('通知をオフにしました');navigator.clearAppBadge?.()?.catch(()=>{})},'オフに');
   on.addEventListener('change',()=>on.checked?turnOn():turnOff());draw();push({title:'通知の設定',el});if(start&&canPush()){on.checked=true;turnOn()}}
 
-function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,talk:true,el,reload:async()=>{el.replaceChildren(card(s,true),blank(spinner()));
-    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const c=card(s,true,null,false,'thread');el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight);park()}
+function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,talk:true,sid:s.id,el,reload:async()=>{el.replaceChildren(card(s,true),blank(spinner()));
+    try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const all=[...b.d.ancestors,s,...b.d.descendants];if(all.some(x=>x.visibility==='direct'))readDm(all);const c=card(s,true,null,false,'thread');el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight);park()}
       askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv')){const x=f.querySelector('.rx');x?x.before(v):f.append(v)}})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
 // 背景画像を決めていない人には、サーバーが missing.png を返す
 const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
@@ -810,7 +841,7 @@ function profile(id){const s=S,el=h('section'),p={title:'プロフィール',el}
   const follow=async e=>{const b=e.currentTarget,on=r.blocking?'unblock':r.following||r.requested?'unfollow':'follow';if(!await allowed(r.blocking?'blocks':'follows','prof',id))return;
     if(on==='unblock'?!await ask('ブロックを解除しますか？','ブロックを解除',null,null,true):on==='unfollow'&&!await(r.requested?ask('フォローリクエストを取り消しますか？','リクエストを取り消す'):ask('フォローを外しますか？','フォローを外す',a.locked&&'鍵アカウントなので、もう一度フォローするには相手の承認が必要です。')))return;
     if(on==='unblock')return undo(a,on,set);guard(async()=>set(await relate(id,on)),b)};
-  const menu=e=>{const u=safeUrl(a.url);showMenu(e.currentTarget,'',[[u&&linkItem('元のページで開く','out',u),own&&linkItem('プロフィールを編集','pen',setup())],
+  const menu=e=>{const u=safeUrl(a.url);showMenu(e.currentTarget,'',[own||r?.blocking?[]:[item('@つきで投稿','pen',()=>writeTo(a)),item('DMを送る','mail',()=>writeTo(a,true))],[u&&linkItem('元のページで開く','out',u),own&&linkItem('プロフィールを編集','pen',setup())],
     r?[r.muting?item('ミュートを解除','mute',async()=>{if(await allowed('mutes','prof',id))undo(a,'unmute',set)}):item('この人をミュート','mute',()=>mute(a,set))]:[],
     own?[]:[r&&!r.blocking&&item('この人をブロック','ban',()=>block(a,set),true),item('通報する','flag',()=>report(a),true)]])};
   const many=(l,n,k,none)=>h('button',{onclick:()=>listPage(l,`${U}/${k}?limit=40`,none,accRow)},l+' ',h('b',{},n.toLocaleString()));
@@ -820,7 +851,7 @@ function profile(id){const s=S,el=h('section'),p={title:'プロフィール',el}
     a.fields?.length>0&&h('dl',{class:'flds'},a.fields.map(f=>h('div',{class:f.verified_at&&'ok'},h('dt',{},emojify(f.name,a.emojis)),h('dd',{},f.verified_at&&h('span',{role:'img','aria-label':'本人確認済み'},icon('check')),rich(f.value,a.emojis))))),
     h('div',{class:'c nums'},h('span',{},'投稿 ',h('b',{},a.statuses_count.toLocaleString())),many('フォロー',a.following_count,'following','表示できる人がいません。'),many('フォロワー',a.followers_count,'followers','表示できる人がいません。'))].filter(Boolean));
   const head=keep=>Promise.all([api(own?'/api/v1/accounts/verify_credentials':U),own?null:api('/api/v1/accounts/relationships?id[]='+encodeURIComponent(id)).then(({d})=>d.find(x=>x.id===id&&'following'in x)||null,()=>r)]).then(([x,y])=>{a=x.d;r=y;if(own&&S===s)sync(a);draw()}).catch(e=>{if(!keep)top.textContent=e.message});
-  p.reload=keep=>Promise.all([...Object.values(ls).map(l=>l.reload(keep)),head(keep),loadPins()]);push(p);head();loadPins()}
+  p.pins=loadPins;p.reload=keep=>Promise.all([...Object.values(ls).map(l=>l.reload(keep)),head(keep),loadPins()]);push(p);head();loadPins()}
 
 /* ---- 投稿する ---- */
 let C={files:[]},key=null;
@@ -828,7 +859,7 @@ let C={files:[]},key=null;
 const state=()=>JSON.stringify([snap(),C.files.map(f=>[f.mid||f.url,f.alt]),$('#sens').checked]);
 const dirty=()=>!C.busy&&!C.done&&(C.ed?state()!==C.base:C.files.length>0||(C.did?changed()&&filled(snap()):written()));
 // 書いたものがあるか
-const written=()=>!!C.poll?.opts.some(x=>x.trim())||(!$('#cwt').hidden&&$('#cwt').value.trim()!==C.cw)||(C.to?$('#txt').value!==C.text:!!$('#txt').value.trim());
+const written=()=>!!C.poll?.opts.some(x=>x.trim())||(!$('#cwt').hidden&&$('#cwt').value.trim()!==C.cw)||(C.to||C.pre?$('#txt').value!==C.text:!!$('#txt').value.trim());
 const graph=new Intl.Segmenter('ja');// 文字を、目で見た1文字ずつに分ける
 const len=t=>[...graph.segment(t.replace(/https?:\/\/[^\s]+/g,'x'.repeat(23)).replace(/(^|\s)(@[\w.]+)@[\w.-]+/g,'$1$2'))].length;
 function count(){const n=S.max-len($('#txt').value)-($('#cwt').hidden?0:len($('#cwt').value));$('#cnt').textContent=n;$('#cnt').classList.toggle('over',n<0);$('#cnt').setAttribute('aria-label',`残り${n}文字`);$('#send').disabled=C.busy||n<0||C.files.some(f=>f.work!=null)||(!$('#txt').value.trim()&&!C.files.length)}
@@ -898,16 +929,18 @@ function booked(){const box=h('div',{},blank(spinner()));sheet('予約した投�
 // 下書き。アカウント別に、新しい順で保存する（画像と予約の日時は残せない）。C.did は今書いているものの下書きの番号で、
 // 番号があるものは書き直すたびに下書きへ上書きし、投稿できたら消す。C.orig は開いたときの中身で、破棄したらこれに戻す。
 // 番号がない新しい投稿の本文は、書いている途中でアプリが落ちたときのために own('draft') に置き、閉じたら消す
+// 公開範囲をせまくしていたら、それも覚えておく（DMの書きかけが、次に公開の投稿として開かないように）
+const noDraft=()=>{store.del(own('draft'));store.del(own('draftv'))},crash=()=>{if(C.to||C.did||C.ed)return;store.set(own('draft'),$('#txt').value);const v=$('#vis').value;ORDER.indexOf(v)>ORDER.indexOf(S.vis)?store.set(own('draftv'),v):store.del(own('draftv'))};
 const drafts=()=>store.get(own('drafts'))||[],dropDraft=id=>store.set(own('drafts'),drafts().filter(x=>x.id!==id));
 const snap=()=>{const p=C.poll?.opts.some(x=>x.trim())?C.poll:null;return{text:$('#txt').value,cw:$('#cwt').hidden?null:$('#cwt').value,vis:$('#vis').value,lang:$('#lang').value,poll:p&&{...p,opts:[...p.opts]},to:C.to?.id||null}};
 const filled=n=>!!(n.text.trim()||n.cw?.trim()||n.poll),changed=()=>{const{id,at,...o}=C.orig||{};return JSON.stringify(snap())!==JSON.stringify(o)};
 function keepDraft(){if(!C.did||C.busy||C.done||!S)return true;const n=snap(),{id,at,...old}=drafts().find(x=>x.id===C.did)||{};if(JSON.stringify(n)===JSON.stringify(old))return true;
   const rest=drafts().filter(x=>x.id!==C.did);if(filled(n))rest.unshift({...n,id:C.did,at:Date.now()});return store.set(own('drafts'),rest)}
 // 今書いているものを下書きに入れる。入らなかったら false
-function saveDraft(){C.did=Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!keepDraft()){C.did=null;toast('下書きに保存できませんでした。古い下書きを消してから試してください。');return false}C.orig=drafts().find(x=>x.id===C.did);if(!C.to)store.del(own('draft'));return true}
+function saveDraft(){C.did=Date.now().toString(36)+Math.random().toString(36).slice(2,6);if(!keepDraft()){C.did=null;toast('下書きに保存できませんでした。古い下書きを消してから試してください。');return false}C.orig=drafts().find(x=>x.id===C.did);if(!C.to)noDraft();return true}
 const undoDraft=()=>store.set(own('drafts'),[...drafts().filter(x=>x.id!==C.did),C.orig].sort((a,b)=>b.at-a.at));
 // 閉じるときの片付け。破棄した本文は残さない。開いた下書きを空にして閉じたら、元の下書きに戻す
-function settle(){if(C.busy||!S||C.ed)return;if(!C.did){if(!C.to)store.del(own('draft'))}else if(!C.done&&!filled(snap()))undoDraft()}
+function settle(){if(C.busy||!S||C.ed)return;if(!C.did){if(!C.to)noDraft()}else if(!C.done&&!filled(snap()))undoDraft()}
 async function askLeave(){const c=C;if(c.ed){if(await ask('編集をやめますか？','編集した内容を破棄する','投稿は元のまま残ります。')&&C===c){c.done=true;close()}return}
   const kind=what(),img=c.files.length>0,redo=c.did&&changed()&&filled(snap()),note=img?kind+'は下書きに保存できません。':'';
   const ok=c.did&&!redo?await ask(kind+'を外して閉じますか？',kind+'を外して閉じる',kind+'のほかは下書きに残ります。')
@@ -961,27 +994,67 @@ function quote(s){const a=s.account,o=origin(s),body=h('div',{},h('div',{class:'
 // メニューや投稿画面を開いている間は、その中に動かせる所がなければ指の動きを止め、後ろのタイムラインを動かさない（画像の画面は pullClose）
 {let x=0,y=0;document.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
   document.addEventListener('touchmove',e=>{const d=upper();if(!d||d.id==='view'||e.defaultPrevented||!e.cancelable||e.touches.length>1||zoomed())return;
-    const dx=e.touches[0].clientX-x,dy=e.touches[0].clientY-y;if(Math.abs(dx)>Math.abs(dy)&&e.target.closest('input'))return;
+    const dx=e.touches[0].clientX-x,dy=e.touches[0].clientY-y;if(Math.abs(dx)>Math.abs(dy)&&e.target.closest('input,#hint'))return;
     for(let n=e.target;n&&n.nodeType===1;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY)&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return;if(n===d)break}
     e.preventDefault()},{passive:false})}
 // 投稿画面の中身を用意する。d は開く下書き
-function fill(to,d,ed){free(C.files);C={files:ed?ed.media_attachments.map(m=>({old:true,mid:m.id,alt:m.description||'',was:m.description||'',url:safeUrl(m.preview_url)||'',video:m.type!=='image'})):[],to,ed,busy:false,did:d?.id,orig:d&&{...d,to:to?.id||null}};key=null;const draft=!to&&!ed&&store.get(own('draft'));
+// kept は「削除して書き直す」で、消したトゥートから引き継ぐ画像
+function fill(to,d,ed,kept){hideHint();free(C.files);C={files:ed||kept?(kept||ed.media_attachments).map(m=>({old:true,back:!!kept,mid:m.id,alt:m.description||'',was:m.description||'',url:safeUrl(m.preview_url)||'',video:m.type!=='image'})):[],to,ed,busy:false,did:d?.id,orig:d&&{...d,to:to?.id||null}};key=null;const draft=!to&&!ed&&store.get(own('draft'));
   const t=$('#txt');t.value=ed?ed.text:d?d.text:to?[...new Set([to.account,...to.mentions].filter(a=>a.id!==me.id).map(a=>`@${a.acct} `))].join(''):draft||'';
   $('#as').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},'@'+me.acct,h('span',{},'@'+S.host)),h('a',{href:setup(),target:'_blank',rel:'noopener noreferrer'},'プロフィールを編集')),h('button',{type:'button','aria-label':'投稿のメニュー',onclick:composeMenu},icon('more')));$('#compose .to').hidden=!to;$('#compose .to').replaceChildren(...(to?quote(to):[]));
   const cw=ed?ed.cw||null:d?d.cw:to?.spoiler_text||null;$('#cwt').value=cw||'';setCw(cw!=null);C.text=t.value;C.cw=$('#cwt').value.trim();$('#compose h2').textContent=ed?'投稿を編集':to?'返信':'新規投稿';$('#compose').scrollTop=$('#compose .to').scrollTop=0;$('#sens').checked=!!ed?.sensitive;
   // 返信は、元のトゥートより広い公開範囲にしない
-  $('#vis').value=d?d.vis:ed?ed.visibility:ORDER[Math.max(ORDER.indexOf(S.vis),to?ORDER.indexOf(to.visibility):0,0)];$('#lang').value=ed?ed.language||'':d?.lang||'ja';setPoll(d?.poll?{...d.poll,opts:[...d.poll.opts]}:ed?.poll?{opts:ed.poll.options.map(o=>o.title),term:0,end:ed.poll.expires_at,multi:ed.poll.multiple}:null);setAt(false);drawFiles();
+  $('#vis').value=d?d.vis:ed?ed.visibility:ORDER[Math.max(ORDER.indexOf(S.vis),draft?ORDER.indexOf(store.get(own('draftv'))):0,to?ORDER.indexOf(to.visibility):0,0)];$('#lang').value=ed?ed.language||'':d?.lang||'ja';setPoll(d?.poll?{...d.poll,opts:[...d.poll.opts]}:ed?.poll?{opts:ed.poll.options.map(o=>o.title),term:0,end:ed.poll.expires_at,multi:ed.poll.multiple}:null);setAt(false);drawFiles();
   // 編集では、公開範囲・予約・下書きは使えない（公開範囲はあとから変えられないのがサーバーの決まり）
   $('#vis').disabled=$('#atb').disabled=$('#drb').disabled=!!ed;C.base=ed&&state()}
 // 投稿の編集。本文は画面のHTMLからではなく、書いたときの元の文をもらう
 const edit=s=>{if(sending())return;const at=cur();return guard(async()=>{const I='/api/v1/statuses/'+encodeURIComponent(s.id),[{d:src},{d:now}]=await Promise.all([api(I+'/source'),api(I)]);if(cur()!==at||opened.length||C.busy)return;
   if(now.poll&&(now.poll.expired||new Date(now.poll.expires_at)-Date.now()<3e5))throw fail('アンケートが終わったか、残り5分を切った投稿は編集できません。');
   fill(null,null,{...now,text:src.text,cw:src.spoiler_text});open($('#compose'))})};
+// 削除して書き直す。途中で通信が切れても文が消えないよう、消す前に下書きへ入れる。画像はサーバーに少しの間残るので、そのまま付け直せる
+async function redraft(s){if(sending())return;
+  if(!await ask('この投稿を削除して書き直しますか？','削除して書き直す',`今の投稿はすぐに消え、内容が投稿画面に入ります。付いていたお気に入りやブースト、返信とのつながりは元に戻せません。${s.quote?'引用は外れます。':''}`)||sending())return;
+  const at=cur();await guard(async()=>{const I='/api/v1/statuses/'+encodeURIComponent(s.id),[{d:src},{d:now}]=await Promise.all([api(I+'/source'),api(I)]);let to=null;
+    if(now.in_reply_to_id)try{to=(await api('/api/v1/statuses/'+encodeURIComponent(now.in_reply_to_id))).d}catch(e){if(e.status!==404)throw e}
+    if(cur()!==at||opened.length||C.busy)return;const p=now.poll,long=p?.expires_at?(new Date(p.expires_at)-new Date(now.created_at))/1000:86400;
+    const d={text:src.text,cw:src.spoiler_text||null,vis:ORDER.includes(now.visibility)?now.visibility:'private',lang:LANG[now.language]?now.language:'ja',poll:p?{opts:p.options.map(o=>o.title),term:TERM.reduce((a,[t])=>Math.abs(t-long)<Math.abs(a-long)?t:a,86400),multi:p.multiple}:null,to:to?.id||null,id:Date.now().toString(36)+'r',at:Date.now()};
+    if(!store.set(own('drafts'),[d,...drafts()]))throw fail('下書きに保存できないため、削除しませんでした。古い下書きを消してから試してください。');
+    try{await api(I,{method:'DELETE'})}catch(e){if(e.status)dropDraft(d.id);throw e.status?e:fail('通信が切れました。書いた内容は下書きに入っています。',0)}
+    shown(s.id).forEach(x=>x.remove());
+    const go=()=>{if(opened.length)return toast('投稿を削除しました。文は下書きに入っています。');fill(to,d,null,now.media_attachments);$('#sens').checked=!!now.sensitive;open($('#compose'));toEnd();toast('元の投稿を削除しました。文は下書きにも入っています。')};
+    // 消したトゥートの画面を見ていたら、前の画面に戻ってから開く
+    if(cur()===at&&at.sid===s.id){after=go;goBack()}else go()})}
+// プロフィールから相手に書く。dm なら「指定した相手のみ」にする。前に落ちたときの書きかけがあれば、消えないように下書きへ移す
+function writeTo(a,dm){if(sending())return;const old=store.get(own('draft'));
+  if(old?.trim())store.set(own('drafts'),[{text:old,cw:null,vis:store.get(own('draftv'))||S.vis,lang:'ja',poll:null,to:null,id:Date.now().toString(36)+'w',at:Date.now()},...drafts()])&&noDraft();
+  expectKb();fill(null,{text:`@${a.acct} `,cw:null,vis:dm?'direct':S.vis});C.pre=true;open($('#compose'));toEnd()}
+
+/* ---- @と#の入力候補 ---- */
+// カーソルのすぐ前が「@なまえ」「#タグ」の書きかけなら、候補を出す。日本語の変換中でも出す
+let hintT,hintN=0,ime=false;
+const hideHint=()=>{clearTimeout(hintT);hintN++;$('#hint').hidden=true;$('#hint').replaceChildren()};
+function token(){const t=$('#txt'),at=t.selectionStart;if(at!==t.selectionEnd)return null;const b=t.value.slice(0,at);
+  const m=/(?:^|[^A-Za-z0-9_@＠/.])[@＠]([A-Za-z0-9_.-]+(?:[@＠][A-Za-z0-9.-]*)?)$/.exec(b)||/(?:^|[^A-Za-z0-9_&/#＃])([#＃])([\p{L}\p{N}\p{M}_·・]+)$/u.exec(b);if(!m)return null;
+  const tag=m.length>2,q=(tag?m[2]:m[1]).replace('＠','@');return{tag,q,from:at-q.length-1,at}}
+function putHint(x){const t=$('#txt');// 変換中の文字は、いったん入力欄から離れて確定させる（あとから二重に入るのを防ぐため）
+  if(ime){t.blur();t.focus({preventScroll:true})}const k=token();hideHint();if(!k)return;const pre=/[\p{L}\p{N}_=/)]$/u.test(t.value.slice(0,k.from))?' ':'',next=/^\s/.test(t.value.slice(k.at))?'':' ';
+  t.setRangeText(pre+x+next,k.from,k.at,'end');if(!next)t.setSelectionRange(t.selectionEnd+1,t.selectionEnd+1);poke(t);t.focus({preventScroll:true})}
+function hint(){clearTimeout(hintT);const k=token();if(!k)return hideHint();const n=++hintN,c=C;
+  hintT=setTimeout(async()=>{let l=[];const low=k.q.toLowerCase();
+    try{if(k.tag){const mine=myTags().map(x=>x.name).filter(x=>x.toLowerCase().startsWith(low)),{d}=await api('/api/v2/search?'+new URLSearchParams({q:k.q,type:'hashtags',limit:'8'}));
+        l=[...mine,...d.hashtags.map(x=>x.name).filter(x=>!mine.some(y=>y.toLowerCase()===x.toLowerCase()))];if(l.length===1&&l[0].toLowerCase()===low)l=[]}
+      else l=(await api('/api/v1/accounts/search?'+new URLSearchParams({q:k.q,limit:'8',resolve:'false'}))).d}catch{}
+    if(n!==hintN||C!==c||!$('#compose').open)return;if(!l.length)return hideHint();
+    const b=(put,...kids)=>h('button',{type:'button',onpointerdown:e=>e.preventDefault(),onclick:()=>putHint(put)},...kids);
+    $('#hint').replaceChildren(...l.map(x=>k.tag?b('#'+x,h('b',{},'#'+x)):b('@'+x.acct,avatar(x),h('div',{},h('b',{},nameOf(x)),h('span',{},'@'+x.acct)))));$('#hint').hidden=false;$('#hint').scrollLeft=0},250)}
+{const t=$('#txt');t.addEventListener('compositionstart',()=>{ime=true});t.addEventListener('compositionend',()=>{ime=false});
+  // 手で打ったときだけ。お気に入りタグや絵文字を入れたときは出さない
+  t.addEventListener('input',e=>e.isTrusted?hint():hideHint());t.addEventListener('click',hint)}
 const toEnd=()=>{const t=$('#txt');t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)};// 本文の最後にカーソルを置く
 // 送っている途中は、次の投稿を書き始めない（中身が混ざるため）
 const sending=()=>C.busy&&(toast('前の投稿を送っています。終わってから、もう一度押してください。'),true);
 function compose(to){if(sending())return;fill(to);expectKb();open($('#compose'));toEnd()}
-$('#txt').addEventListener('input',()=>{key=null;if(!C.to&&!C.did&&!C.ed)store.set(own('draft'),$('#txt').value);count()});
+$('#txt').addEventListener('input',()=>{key=null;crash();count()});$('#vis').addEventListener('change',()=>{if(store.get(own('draft')))crash()});
 $('#cwt').addEventListener('input',()=>{key=null;count()});for(const i of['#vis','#lang'])$(i).addEventListener('change',()=>{key=null;drawSend()});$('#at').addEventListener('input',e=>{key=null;C.at=e.target.value});$('#sens').addEventListener('change',()=>key=null);
 $('#cwb').addEventListener('click',()=>{setCw($('#cwt').hidden);key=null;count();if(!$('#cwt').hidden)$('#cwt').focus()});
 $('#drb').onclick=draftList;for(const t of['input','change','click'])$('#compose form').addEventListener(t,keepDraft);
@@ -1075,7 +1148,7 @@ async function addVideo(f){const c=C;let m={};try{m=(await api('/api/v1/instance
   finally{document.removeEventListener('visibilitychange',awake);lock?.release().catch(()=>{})}}
 $('#file').addEventListener('change',e=>{const v=[...e.target.files].find(f=>/^video\/(mp4|quicktime|webm)$/.test(f.type));if(v||C.files.some(f=>f.video)){const ok=!C.files.length&&e.target.files.length===1;e.target.value='';return ok?addVideo(v):toast('動画は1本だけ付けられます。画像とは一緒に付けられません。')}
   for(const f of e.target.files){if(C.files.length>=4){toast('画像は4枚までです。');break}if(!/^image\/(jpeg|png|gif|webp)$/.test(f.type)){toast('JPEG、PNG、GIF、WebPの画像か、MP4、MOV、WebMの動画を選んでください。');continue}if(f.size>10485760){toast('10MBを超える画像は投稿できません。');continue}C.files.push({f,alt:'',url:URL.createObjectURL(f)})}e.target.value='';key=null;drawFiles()});
-async function upload(x){if(x.mid)return x.mid;const form=new FormData();form.append('file',x.f);if(x.alt)form.append('description',x.alt);const{d,r}=await api('/api/v2/media',{method:'POST',form});
+async function upload(x){if(x.back&&x.alt!==x.was){await api('/api/v1/media/'+encodeURIComponent(x.mid),{method:'PUT',json:{description:x.alt}});x.was=x.alt}if(x.mid)return x.mid;const form=new FormData();form.append('file',x.f);if(x.alt)form.append('description',x.alt);const{d,r}=await api('/api/v2/media',{method:'POST',form});
   if(r.status===202){for(let i=0;;i++){if(i>=(x.video?200:30))throw fail(what()+'の処理が終わりません。少し待って投稿し直してください。');await new Promise(k=>setTimeout(k,1500));if((await api('/api/v1/media/'+d.id)).r.status===200)break}}return x.mid=d.id}
 $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.busy)return;const s=S,c=C,opts=c.poll?.opts.map(x=>x.trim()).filter(Boolean),at=c.at==null?null:new Date(c.at);
   if(opts&&opts.length<2)return toast('選択肢を2つ以上書いてください。');if(opts&&new Set(opts).size<opts.length)return toast('同じ選択肢が2つあります。');
@@ -1087,8 +1160,8 @@ $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.b
     if(c.ed){const{d}=await api('/api/v1/statuses/'+encodeURIComponent(c.ed.id),{method:'PUT',json:{...main,...(c.ed.quote_id&&{quote_id:c.ed.quote_id}),media_attributes:c.files.filter(f=>f.old&&f.alt!==f.was).map(f=>({id:f.mid,description:f.alt}))}});
       end('編集しました');shown(d.id).forEach(x=>x.redo?.(d));return}
     const{d}=await api('/api/v1/statuses',{method:'POST',headers:{'Idempotency-Key':key},json:{...main,visibility:$('#vis').value,...(at&&{scheduled_at:at.toISOString()}),...(c.to&&{in_reply_to_id:c.to.id})}});
-    if(c.did)dropDraft(c.did);else if(!c.to)store.del(own('draft'));end(at?`${when(at)}に投稿するよう予約しました`:'投稿しました');
-    if(at)return;if(S===s)sync(d.account);if(c.to&&cur().talk)cur().reload();else if(tabs.home){const p=tabs.home;p.list.first?p.check(true).catch(()=>{}):p.reload()}
+    if(c.did)dropDraft(c.did);else if(!c.to)noDraft();end(at?`${when(at)}に投稿するよう予約しました`:'投稿しました');
+    if(at)return;if(S===s){sync(d.account);if(d.visibility==='direct')checkDm()}if(c.to&&cur().talk)cur().reload();else if(tabs.home){const p=tabs.home;p.list.first?p.check(true).catch(()=>{}):p.reload()}
   }catch(x){if(S===s){toast(x.message);c.busy=false;
     // 送っている間に投稿画面を閉じていたら、書いたものが消えないようにもう一度開く。ほかの画面を開いているときは下書きに入れる
     if(!$('#compose').open){if(!opened.length)open($('#compose'));else if(!c.ed&&!c.did&&saveDraft())toast(x.message+' 書いたものは下書きに保存しました。')}}
@@ -1136,7 +1209,7 @@ $('#nav>div').append(h('div',{class:'tabs'}));
 for(const[t,l,i]of TABS)$(t?'#nav .tabs':'#nav>div').append(t?h('button',{'data-t':t,onclick:()=>go(t)},icon(i),l):h('button',{class:'toot','aria-label':'Toot（投稿を書く）',onclick:()=>compose()},icon(i),l));
 async function tick(){if(asleep())return;checkNews();if(live&&!stack.length)try{await tabs[tab].check?.()}catch{}}
 const drawMe=()=>$('#me').replaceChildren(h('img',{src:safeUrl(me.avatar),alt:''}),h('div',{},h('b',{},plainName(me)),h('span',{},S.host)),icon('down'));
-function boot(){$('#login').hidden=true;$('#app').hidden=false;badge(0);drawMe();closeAll();$('#main').replaceChildren();stack=[];tabs={};tab='home';away=new Set();history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);told=null;news=[];hidePop();wsN=0;tick();listen();if(S.push&&canPush()&&Notification.permission==='granted')pushOn(S).catch(()=>{});fromPush()}
+function boot(){$('#login').hidden=true;$('#app').hidden=false;badge(0);drawMe();closeAll();$('#main').replaceChildren();stack=[];tabs={};tab='home';away=new Set();dms=new Map();redDot('dm','',0);history.replaceState({d:0},'');tabs.home=MAKE.home();$('#main').append(tabs.home.el);paint();clearInterval(timer);timer=setInterval(tick,30000);told=null;news=[];hidePop();wsN=0;tick();checkDm();listen();if(S.push&&canPush()&&Notification.permission==='granted')pushOn(S).catch(()=>{});fromPush()}
 const q=new URLSearchParams(location.search);
 if(q.has('code')||q.has('error')){const p=store.get('pending');history.replaceState({d:0},'',location.pathname);
   if(q.has('error')||!p||p.state!==q.get('state')){S?boot():showLogin(q.has('error')?'ログインが許可されませんでした。':'もう一度ログインしてください。')}
