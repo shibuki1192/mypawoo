@@ -58,8 +58,8 @@ with sync_playwright() as pw:
     push=lambda i,**k:cdp.send('ServiceWorker.deliverPushMessage',dict(origin=U[:-1],registrationId=regs[0]['registrationId'],data=json.dumps(dict(dict(access_token='T3',notification_id=i,notification_type='favourite',title='hana :cat:さんにお気に入りに登録されました',body='猫の絵'),**k)) if k.get('raw') is None else k['raw']))
     shade=lambda:g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(a=>a.map(n=>[n.title,n.body,n.data.k,n.data.id]))")
     hide=lambda v:g.evaluate("v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}",v)
-    # Chromiumは起動して最初の通知の記録を取りこぼすことがあるので、先に1つ出して慣らしておく
-    g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.showNotification('準備',{data:{}}))");g.wait_for_timeout(500);g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(a=>a.forEach(n=>n.close()))");until(lambda:not shade())
+    # Chromiumは起動して最初の通知の記録を取りこぼすことがあるので、記録されるまで出して慣らしておく
+    until(lambda:(g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.showNotification('準備',{data:{}}))"),g.wait_for_timeout(300),shade())[-1]);g.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(a=>a.forEach(n=>n.close()))");until(lambda:not shade())
     hide(True);push(7);until(shade);assert shade()==[['⭐ hanaさん','猫の絵',tag('T3'),'7']],shade()
     push(0,raw='こわれた文字');until(lambda:len(shade())==2);assert '新しい通知があります' in [x[0] for x in shade()]
     # 開いているときに届いたら、アプリ内のお知らせに任せて片づける

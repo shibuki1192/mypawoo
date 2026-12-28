@@ -29,6 +29,8 @@ with sync_playwright() as pw:
     g.wait_for_timeout(400);g.screenshot(path=OUT/'n1pop.png');B1=g.locator('#pop').bounding_box();assert B1['x']>=8 and B1['x']+B1['width']<=385 and B1['height']>=44,B1
     # 押すと通知が開き、前に開いた一覧にも新着が入っている
     g.click('#pop button');g.wait_for_timeout(200);assert g.get_attribute('[data-t=bell]','aria-current')=='page' and '猫の絵' in g.locator('.nt').first.inner_text() and count()=='0' and not g.locator(pop).count()
+    # 「返信」を選んだままほかのタブを読んでいて、お知らせを押したときは、「すべて」の一番上が開く。読んでいたタブの位置は変わらない
+    g.click('.seg [data-k=r]');g.wait_for_timeout(200);g.click('[data-t=home]');g.evaluate('scrollTo(0,600)');add(text='途中のお知らせ');g.click('#pop button');g.wait_for_timeout(300);assert g.get_attribute('.seg [data-k=a]','aria-pressed')=='true' and g.evaluate('scrollY')==0 and '途中のお知らせ' in g.locator('.nt').first.inner_text();g.click('[data-t=home]');assert g.evaluate('scrollY')==600;g.click('[data-t=bell]')
     # 通知を見ている間は、一覧の上にそのまま足される
     n=g.locator('.nt').count();add('mention');until(lambda:g.locator('.nt').count()==n+1);assert not g.locator(pop).count() and count()=='0'
     # 読んでいる途中なら動かさず、ボタンで知らせる
