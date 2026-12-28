@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     # フィルター: 警告は押すと読める、完全に隠すものは出ない、場所違いと期限切れは普通に出る
     assert cards()==['90','89','88','87','85','84','82','81','80'],cards();E=g.locator('.flt');assert E.count()==1 and 'ねたばれ' in E.inner_text() and '隠れる言葉' not in E.inner_text();shot('s1filter');E.locator('button').click();assert not E.count() and g.is_visible('text=隠れる言葉')
     # プロフィール: 固定、項目欄、関係、フォロワーの一覧
-    g.locator('.st[data-id="89"] .av').click();g.wait_for_selector('.pins .st');wait();assert cards()==['30','41','30'],cards();assert '固定されたトゥート' in g.inner_text('.pins') and g.inner_text('.pact button >> nth=0')=='フォロー' and 'フォローされています' in g.inner_text('.prof')
+    g.locator('.st[data-id="89"] .av').click();g.wait_for_selector('.pins .st');wait();assert cards()==['30','41','30'],cards();assert '固定された投稿' in g.inner_text('.pins') and g.inner_text('.pact button >> nth=0')=='フォロー' and 'フォローされています' in g.inner_text('.prof')
     assert g.locator('.flds .ok a').get_attribute('href')=='https://example.com/' and 'pwn' not in g.inner_text('.flds') and not small(),small();shot('s2prof')
     assert g.evaluate("(()=>{const b=document.querySelector('.pact').getBoundingClientRect(),i=document.querySelector('.prof .hd').getBoundingClientRect(),h=document.querySelector('.prof h2').getBoundingClientRect();return b.top>=i.bottom&&b.bottom<=h.top})()")
     g.click('.prof~.seg [data-k=r]');assert not g.locator('.pins').count();g.click('.prof~.seg [data-k=p]');assert g.locator('.pins .st').count()==1

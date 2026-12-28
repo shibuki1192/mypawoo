@@ -324,7 +324,7 @@ html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - va
   <header><button type="button" class="x" aria-label="キャンセル" data-close></button><h2></h2></header>
   <div class="b">
     <div id="as"></div>
-    <div class="to" role="group" aria-label="返信する元のトゥート" hidden></div>
+    <div class="to" role="group" aria-label="返信する元の投稿" hidden></div>
     <input class="field" id="cwt" placeholder="注意書き（本文は隠れます）" aria-label="注意書き" hidden>
     <div class="box">
       <div class="w"><textarea id="txt" placeholder="今なにしてる？" aria-label="本文"></textarea>
@@ -574,12 +574,12 @@ function fold(tx,wide){if(rows(tx,(Math.min(innerWidth,640)-(wide?26:86))/14)<=1
 const thumbs=(s,clip)=>{const ms=s.media_attachments||[],pic=m=>m.type==='image',u=m=>(clip||pic(m))&&safeUrl(m.preview_url)||(pic(m)&&safeUrl(m.url));if(!ms.length)return null;
   return!s.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像',loading:clip&&'lazy'}))):h('div',{class:'c'},`${ms.every(pic)?'画像':'メディア'} ${ms.length}件${s.sensitive?'（閲覧注意）':''}`)};
 // 引用元の枠。Mastodonは {state,quoted_status}、fedibirdは引用元の投稿がそのまま入っている。引用元の中の引用は出さない
-const HID='ミュートかブロックをした人のトゥートです',QST={pending:'引用元の人の承認を待っています',deleted:'引用元のトゥートは削除されました',revoked:'引用は取り消されました',blocked_account:HID,blocked_domain:HID,muted_account:HID};
+const HID='ミュートかブロックをした人の投稿です',QST={pending:'引用元の人の承認を待っています',deleted:'引用元の投稿は削除されました',revoked:'引用は取り消されました',blocked_account:HID,blocked_domain:HID,muted_account:HID};
 const noQuote=t=>h('div',{class:'qt no'},t),origin=s=>s.quote?.account?s.quote:s.quote?.quoted_status;
-function quoted(s,ctx){const q=s.quote;if(!q)return null;const o=origin(s),state=q.account?'accepted':q.state;if(state!=='accepted'||!o)return noQuote(QST[state]||'引用元のトゥートを表示できません');
+function quoted(s,ctx){const q=s.quote;if(!q)return null;const o=origin(s),state=q.account?'accepted':q.state;if(state!=='accepted'||!o)return noQuote(QST[state]||'引用元の投稿を表示できません');
   if(away.has(o.account.id))return noQuote(HID);const a=o.account,make=()=>{
     const body=h('div',{},h('div',{class:'tx'},rich(o.content,o.emojis,o)),o.poll&&h('div',{class:'c'},'アンケート'),thumbs(o,true),(o.quote||o.quote_id)&&h('div',{class:'c'},'引用つき')),cw=cwBtn(o,body);
-    return h('div',{class:'qt','data-q':a.id,role:'group','aria-label':'引用元のトゥート',onclick:e=>{if(e.target.closest('button,a'))return;e.stopPropagation();if(!String(getSelection()))thread(o)}},h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),h('button',{class:'tm','aria-label':'引用元のトゥートを開く',onclick:()=>thread(o)},ago(o.created_at))),cw,body)};
+    return h('div',{class:'qt','data-q':a.id,role:'group','aria-label':'引用元の投稿',onclick:e=>{if(e.target.closest('button,a'))return;e.stopPropagation();if(!String(getSelection()))thread(o)}},h('div',{class:'hd'},avatar(a),h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),h('button',{class:'tm','aria-label':'引用元の投稿を開く',onclick:()=>thread(o)},ago(o.created_at))),cw,body)};
   const f=ctx&&hit(o,ctx);if(!f)return make();if(f.hide)return noQuote('フィルターで隠しています');const v=h('div',{class:'qt no'},'フィルター: '+f.names.join('、'),h('button',{class:'plain',onclick:()=>v.replaceWith(make())},'表示する'));return v}
 // 絵文字リアクション（fedibirdなど、投稿に emoji_reactions が付いてくるサーバーだけ）。よそのサーバーの絵文字は 名前@サーバー で送る
 const rxFace=e=>{const u=safeUrl(e.static_url||e.url);return u?h('img',{class:'emo',src:u,alt:`:${e.name}:`,loading:'lazy'}):e.name};
@@ -598,8 +598,8 @@ function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me
   // 部品。並びは、通知・1件の画面・一覧で少しずつ違う
   const can=Array.isArray(s.emoji_reactions),rx=can&&reactions(s,focus,send),rxB=can&&h('button',{class:'rb','aria-label':'絵文字でリアクション',onclick:()=>pickEmoji(x=>send(x,true))},icon('smile'));
   const reply=n=>h('button',{'aria-label':n>0?`返信、${n}件`:'返信',onclick:()=>compose(s)},icon('reply'),n),boost=n=>toggle('reblog','reblogged','bt','boost','ブースト',n),noBoost=ic=>h('button',{disabled:true,'aria-label':'ブーストできません'},icon(ic)),star=n=>toggle('favourite','favourited','fav','star','お気に入り',n),rest=h('button',{'aria-label':'その他',onclick:e=>more(s,e.currentTarget)},icon('more'));
-  const face=(x,cls)=>h('button',{class:cls,'aria-label':x.acct+'のプロフィール',onclick:()=>profile(x.id)},avatar(x)),who=h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),time=(...k)=>h('button',{class:'tm','aria-label':'トゥートを開く',onclick:()=>thread(s)},...k);
-  const by=()=>pin?h('div',{class:'by'},icon('pin'),'固定されたトゥート'):w.reblog?h('div',{class:'by'},icon('boost'),h('span',{},nameOf(w.account),'がブースト')):s.in_reply_to_id&&h('div',{class:'by'},icon('reply'),h('span',{},nameOf(a),'が返信'));
+  const face=(x,cls)=>h('button',{class:cls,'aria-label':x.acct+'のプロフィール',onclick:()=>profile(x.id)},avatar(x)),who=h('div',{class:'who'},h('b',{},nameOf(a)),h('span',{},'@'+a.acct)),time=(...k)=>h('button',{class:'tm','aria-label':'投稿を開く',onclick:()=>thread(s)},...k);
+  const by=()=>pin?h('div',{class:'by'},icon('pin'),'固定された投稿'):w.reblog?h('div',{class:'by'},icon('boost'),h('span',{},nameOf(w.account),'がブースト')):s.in_reply_to_id&&h('div',{class:'by'},icon('reply'),h('span',{},nameOf(a),'が返信'));
   const act=()=>h('div',{class:'act'+(can?' five':'')},reply(!focus&&s.replies_count?String(s.replies_count):''),s.visibility==='direct'||(s.visibility==='private'&&!mine)?noBoost('lock'):boost(!focus&&s.reblogs_count),star(!focus&&s.favourites_count),rxB,rest,VIS[s.visibility]&&h('small',{},VIS[s.visibility]));
   const full=()=>h('div',{class:'full'},cw,body,md,preview(s),rx);
   const noticed=()=>{const keep=mine&&s.visibility==='private',bt=secret&&!keep?noBoost('noboost'):boost(s.reblogs_count);if(keep){bt.classList.add('lk');bt.append(icon('lock'))}
@@ -843,7 +843,7 @@ function notifyPage(start){const s=S,on=sw(),info=h('div'),el=h('section',{class
   const turnOff=run(async()=>{await pushOff(s);s.push=false;saveS(s);toast('通知をオフにしました');navigator.clearAppBadge?.()?.catch(()=>{})},'オフに');
   on.addEventListener('change',()=>on.checked?turnOn():turnOff());draw();push({title:'通知の設定',el});if(start&&canPush()){on.checked=true;turnOn()}}
 
-function thread(s){const el=h('section');const p={title:'トゥート',sheet:true,talk:true,sid:s.id,el,reload:async()=>{el.replaceChildren(card(s,true),blank(spinner()));
+function thread(s){const el=h('section');const p={title:'投稿',sheet:true,talk:true,sid:s.id,el,reload:async()=>{el.replaceChildren(card(s,true),blank(spinner()));
     try{const[a,b]=await Promise.all([api('/api/v1/statuses/'+s.id),api(`/api/v1/statuses/${s.id}/context`)]);s=a.d;const all=[...b.d.ancestors,s,...b.d.descendants];if(all.some(x=>x.visibility==='direct'))readDm(all);const c=card(s,true,null,false,'thread');el.replaceChildren(...b.d.ancestors.map(post('thread')).filter(Boolean),c,...b.d.descendants.map(post('thread')).filter(Boolean));if(cur()===p&&b.d.ancestors.length){el.style.minHeight=c.offsetTop-el.offsetTop+innerHeight+'px';scrollTo(0,c.offsetTop-$('#top').offsetHeight);park()}
       askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv')){const x=f.querySelector('.rx');x?x.before(v):f.append(v)}})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
 // 背景画像を決めていない人には、サーバーが missing.png を返す
@@ -865,7 +865,7 @@ const reqPage=()=>people('フォローリクエスト','/api/v1/follow_requests?
 const offBtn=(act,scope)=>(a,done)=>h('button',{class:'pill',onclick:async e=>{const b=e.currentTarget;if(await allowed(scope,'filters')){b.disabled=true;await undo(a,act,done);b.disabled=false}}},'解除');
 
 /* ---- 言葉のフィルター ---- */
-const CTX=[['home','ホーム'],['notifications','通知'],['public','ローカル・メディア・連合・タグ'],['thread','会話（トゥート画面）'],['account','プロフィール']];
+const CTX=[['home','ホーム'],['notifications','通知'],['public','ローカル・メディア・連合・タグ'],['thread','会話（投稿を開いた画面）'],['account','プロフィール']];
 function filterPage(){const box=h('div',{},blank(spinner())),link=(l,f)=>h('button',{class:'tag',onclick:f},l);
   const p={title:'フィルターとミュート',el:h('section',{},h('h3',{},'隠す言葉'),box,h('h3',{},'隠す人'),link('ミュートした人',()=>people('ミュートした人','/api/v1/mutes?limit=40','ミュートした人はいません。',offBtn('unmute','mutes'))),link('ブロックした人',()=>people('ブロックした人','/api/v1/blocks?limit=40','ブロックした人はいません。',offBtn('unblock','blocks')))),
     reload:async()=>{try{const{d}=await api('/api/v2/filters');box.replaceChildren(...d.map(f=>link([f.title,h('small',{},[f.filter_action==='hide'?'完全に隠す':'警告を出す',CTX.filter(([k])=>f.context.includes(k)).map(x=>x[1]).join('、'),f.expires_at&&(new Date(f.expires_at)<Date.now()?'期限切れ':when(f.expires_at)+'まで')].filter(Boolean).join(' ・ '))],()=>editFilter(f,p.reload))),
@@ -1037,7 +1037,7 @@ async function useDraft(d,btn){if(d.id===C.did)return close();const c=C;
   await guard(async()=>{let to=null,lost=false;if(d.to)try{to=(await api('/api/v1/statuses/'+encodeURIComponent(d.to))).d}catch(e){if(e.status!==404)throw e;lost=true}
     if(C!==c||upper()!==$('#sheet'))return;const moved=!c.did&&written();if(moved&&!saveDraft())return;
     onClose=()=>{fill(to,d);toEnd();
-      if(lost)toast('返信先のトゥートが見つからないため、新しい投稿として開きました。');else if(moved)toast('書きかけの内容は下書きに保存しました')};close()},btn)}
+      if(lost)toast('返信先の投稿が見つからないため、新しい投稿として開きました。');else if(moved)toast('書きかけの内容は下書きに保存しました')};close()},btn)}
 const composeMenu=e=>showMenu(e.currentTarget,'',[[item('予約した投稿','clock',booked)],[$('#txt').value&&item('本文を消す','trash',async()=>{if(await ask('本文を消しますか？','本文を消す')){$('#txt').value='';poke($('#txt'))}},true)]]);
 // 返信する元のトゥートを入力欄の上に出す。注意書きつきの本文と閲覧注意の画像は隠しておく
 function quote(s){const a=s.account,o=origin(s),body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),(s.poll?.options||[]).map(x=>h('div',{class:'c'},'○ ',emojify(x.title,s.poll.emojis||s.emojis))),thumbs(s),

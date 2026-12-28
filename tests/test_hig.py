@@ -35,6 +35,8 @@ DIM='''()=>{const top=[...document.querySelectorAll('dialog[open]')].at(-1)||doc
 L=c=>{const f=c.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]},w=document.createTreeWalker(top,4);let t,n=0;
 while(t=w.nextNode()){const e=t.parentElement,r=e.getBoundingClientRect(),cs=getComputedStyle(e);if(!t.data.trim()||!r.width||r.bottom<0||r.top>innerHeight||e.closest('.vh,option,:disabled'))continue;n++;const l=[];for(let x=e;x;x=x.parentElement){l.push(P(getComputedStyle(x).backgroundColor));if(x.matches('dialog'))break}
 let b=[31,35,43];for(const c of l.reverse())b=over(c,b);let A=L(over(P(cs.color),b)),B=L(b);if(A<B)[A,B]=[B,A];const c=(A+.05)/(B+.05),fs=parseFloat(cs.fontSize);if(c<(fs>=18||cs.fontWeight>=700?3:4.5)||fs<10.9)bad.add(`${c.toFixed(2)} ${fs}px ${t.data.trim().slice(0,12)}`)}return[n,[...bad]]}'''
+# 画面に出す言葉は「投稿」にそろえる（説明のメモは除く。下のタブの「Toot」だけは決まった名前）
+shown=re.sub(r'(?<!:)//.*','',re.sub(r'/\*[\s\S]*?\*/','',html));assert 'トゥート' not in shown and '投稿' in shown
 with sync_playwright() as pw:
     b=pw.chromium.launch();errs=[]
     def start(w=393,h=793,**ls):
