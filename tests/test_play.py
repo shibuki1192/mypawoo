@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     # 横長: 幅いっぱいで上下の真ん中。押したらすぐ再生する。トゥート画面には移らない
     tap(9);B=g.locator('#view video').bounding_box();assert playing() and B['x']==0 and B['width']==393 and abs(B['y']+B['height']/2-396.5)<1 and abs(B['height']-221)<2,B;assert not g.locator('.focus').count();shot('wide')
     # 閉じると止まる（音だけ残らない）
-    g.evaluate("window.old=document.querySelector('#view video')");g.click('#view button');g.wait_for_timeout(300);assert not is_open() and g.evaluate("old.paused&&!old.isConnected")
+    g.evaluate("window.old=document.querySelector('#view video')");g.click('#view button');g.wait_for_timeout(100);assert not is_open() and g.evaluate('old.paused');g.wait_for_timeout(600);assert g.evaluate("old.paused&&!old.isConnected")
     # 縦長: 閉じるボタンの下に収まり、できるだけ大きい
     tap(8);B=g.locator('#view video').bounding_box();X=g.locator('#view button').bounding_box();assert playing() and B['y']>=X['y']+X['height'] and B['y']+B['height']<=793.5 and B['width']>385 and abs(B['width']/B['height']-.5625)<.01,(B,X);shot('tall')
     # 下の端は再生位置を動かす所なので、横に動かしても閉じない。ほかの所を上下に払うと閉じる
@@ -61,4 +61,26 @@ with sync_playwright() as pw:
     tap(5);g.wait_for_timeout(300);assert '再生できません' in g.inner_text('#toast');g.click('#view button');g.wait_for_timeout(300)
     for i in(9,5):
         g.locator(f'.st[data-id="{i}"] .tx').click();g.wait_for_selector('.focus .vd');g.wait_for_timeout(400);assert g.locator('.focus .vd').bounding_box()['height']>150;shot(f'focus{i}');g.locator('.focus .vd').click();g.wait_for_timeout(300);assert is_open();g.click('#view button');g.wait_for_timeout(600);g.go_back();g.wait_for_timeout(700)
+    # 押した絵とぴったり重なる所から大きくなり、閉じると同じ所へ縮んで戻る。t は動きの進み具合（0〜1）で止めて測る
+    SEE='''([t,k])=>{const el=document.querySelectorAll('#view .strip>div')[k].querySelector('img,video'),a=el.getAnimations().find(a=>a.effect.getKeyframes()[0].transform);a.pause();a.currentTime=a.effect.getTiming().duration*t;
+      const b=el.getBoundingClientRect(),c=getComputedStyle(el),s=new DOMMatrix(c.transform).a,m=c.clipPath.match(/-?[\\d.]+(?=px)/g).map(Number),y=m[0]*s,x=(m[1]??m[0])*s;return[b.x+x,b.y+y,b.width-2*x,b.height-2*y]}'''
+    PLAY="document.querySelectorAll('#view img,#view video').forEach(e=>e.getAnimations().forEach(a=>a.play()))"
+    near=lambda a,b:all(abs(x-y)<1 for x,y in zip(a,b))
+    box=lambda q:g.locator(q).scroll_into_view_if_needed() or g.wait_for_timeout(100) or list(g.locator(q).bounding_box().values())
+    clean=lambda:g.wait_for_timeout(600) or (not is_open() and not g.locator('.md .gone,#view.out,#view .strip').count())
+    for i,k in((9,0),(8,0),(7,0),(7,1)):
+        q=f'.st[data-id="{i}"] .md button >> nth={k}';T=box(q);g.locator(q).click();a=g.evaluate(SEE,[0,k]);assert near(a,T),(i,k,a,T)
+        if i==9:g.evaluate(SEE,[.5,k]);shot('fly')
+        a=g.evaluate(SEE,[.999,k]);assert a[2]>=386,(i,k,a);g.evaluate(PLAY);g.wait_for_timeout(500);assert g.locator('.md .gone').count()==1
+        assert i==7 and k==0 or g.evaluate("k=>document.querySelectorAll('#view .strip>div')[k].querySelector('video').controls",k)
+        g.click('#view button');g.wait_for_function("document.querySelector('#view.out')");a=g.evaluate(SEE,[.999,k]);assert near(a,T),('close',i,k,a,T);g.evaluate(PLAY);assert clean()
+    # 隣に切り替えてから閉じると、その絵の場所に戻る。引いて閉じるときは、指を離した所から戻る
+    tap(7);pull(-250,0);T=box('.st[data-id="7"] .md button >> nth=2');g.click('#view button');g.wait_for_function("document.querySelector('#view.out')");a=g.evaluate(SEE,[.999,2]);assert near(a,T),(a,T);g.evaluate(PLAY);assert clean()
+    tap(9);P=lambda t,y=None:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[] if y is None else [dict(x=195,y=y)]));P('touchStart',300)
+    for y in range(320,501,20):P('touchMove',y)
+    R=list(g.locator('#view video').bounding_box().values());P('touchEnd');g.wait_for_function("document.querySelector('#view.out')");a=g.evaluate(SEE,[0,0]);assert near(a,R) and R[2]<393,(a,R);shot('back');dim=g.evaluate("(()=>{const v=document.querySelector('#view'),a=v.getAnimations()[0];a.pause();a.currentTime=0;const c=getComputedStyle(v).backgroundColor;a.play();return c})()");assert .3<=float(dim.split(',')[3][:-1])<.89,dim;g.evaluate(PLAY);assert clean()
+    # 戻っている途中でも、すぐ次を開ける。画面の外に行った絵のときも、消え残らない
+    tap(9);g.click('#view button');g.wait_for_function("document.querySelector('#view.out')");tap(8);assert playing() and not g.locator('#view.out').count();g.evaluate("document.querySelector('.st[data-id=\"8\"]').remove()");g.click('#view button');assert clean()
+    # 「視差効果を減らす」がオンなら、動かさずに開いて閉じる
+    g.emulate_media(reduced_motion='reduce');g.locator('.st[data-id="9"] .vd').click();assert g.evaluate("document.querySelector('#view video').controls&&!document.querySelector('#view video').getAnimations().length");g.click('#view button');g.wait_for_timeout(100);assert clean()
     print('errs',errs);b.close()

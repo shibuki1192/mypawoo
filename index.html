@@ -241,15 +241,19 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 .up :is(img,video){width:64px;height:64px;object-fit:cover;border-radius:6px}
 .up>:is(p,.work){grid-column:1/-1;margin:0;font-size:14px;line-height:1.5;color:var(--sub)}.work{display:grid;gap:5px}.work span{color:var(--ink);font-variant-numeric:tabular-nums}.work progress{appearance:none;width:100%;height:4px;border:0;border-radius:2px;overflow:hidden;background:var(--fill)}.work progress::-webkit-progress-bar{background:var(--fill)}.work progress::-webkit-progress-value{background:var(--link)}
 #file{position:absolute;opacity:0;width:1px;height:1px}
-#view{width:100%;height:100%;max-height:100%;background:#000;border-radius:0;color:#fff}
+#view{width:100%;height:100%;max-height:100%;background:#000000e3;border-radius:0;color:#fff}
+/* 後ろの画面がうっすら見える黒。開くときは黒が、閉じるときは元の画面が、ゆっくり出る。out は、閉じたあと元の場所に戻っていく間（もう押せない） */
+#view::backdrop{background:none}#view[open]{animation:dark .3s}@keyframes dark{from{background:transparent}}#view[open] :is(button,.num,p){animation:show .3s}@keyframes show{from{opacity:0}}
+#view.out{display:block;position:fixed;inset:0;z-index:50;pointer-events:none;background:none}#view.out :is(button,.num,p){opacity:0;transition:none}
+.md .gone>*{visibility:hidden}
 #view .strip{display:flex;height:100dvh;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}#view .strip::-webkit-scrollbar{display:none}
 /* 1回押すと、ボタンや説明を隠して画像だけにする。2回続けて押すと拡大（big） */
 #view :is(button,.num,p){transition:opacity .2s}#view.bare :is(button,.num,p){opacity:0;pointer-events:none}#view .strip{touch-action:manipulation}#view .strip.big{overflow:hidden}
 #view .strip>div{flex:0 0 100%;position:relative;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
-#view img{width:100%;height:100%;object-fit:contain;display:block}
+#view img{width:100%;height:100%;object-fit:contain;display:block;color:transparent}#view :is(img,video){background-position:center;background-size:contain;background-repeat:no-repeat}
 /* 動画は形に合わせた大きさで中央に置く。縦長でも、上の閉じるボタンと再生の操作が重ならないようにする */
 #view .mv{--t:calc(60px + env(safe-area-inset-top));--b:env(safe-area-inset-bottom,0px);display:flex;flex-direction:column;align-items:center}#view .mv::before,#view .mv::after{content:"";flex:1 1 0;min-height:var(--t)}#view .mv::after{min-height:var(--b)}
-#view video{flex:none;width:min(100%,calc((100dvh - var(--t) - var(--b))*var(--r,1.7778)));aspect-ratio:var(--r,1.7778);object-fit:contain;display:block;background:#000}
+#view video{flex:none;width:min(100%,calc((100dvh - var(--t) - var(--b))*var(--r,1.7778)));aspect-ratio:var(--r,1.7778);object-fit:contain;display:block;background-color:#000}
 #view .num{position:fixed;top:calc(18px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));padding:3px 12px;border-radius:15px;background:#000a;font-size:14px;font-variant-numeric:tabular-nums;z-index:1;pointer-events:none}
 #view button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1;touch-action:none}
 #view p{overscroll-behavior:contain;position:absolute;inset:auto 0 0;margin:0;padding:12px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:#000a;font-size:14px;max-height:30vh;overflow:auto}
@@ -284,7 +288,7 @@ html.kb #compose .w{grid-template-columns:1fr 92px}html.kb #compose .w>div{displ
 html.kb #compose .tools{padding-inline:2px 4px}html.kb #send{margin-left:auto;min-width:88px;padding:0 12px}html.kb #send .busy{display:none}
 html.kb #compose textarea{min-height:var(--min);max-height:max(var(--min),calc(var(--rest) - var(--to,0px)))}html.kb #compose:has(.to[hidden]) textarea{max-height:max(var(--min),calc(var(--rest) - 64px))}
 html.kb #compose .to{padding-block:6px;max-height:max(72px,calc(var(--rest) - var(--min) - 12px))}html.kb #compose:has(.to:not([hidden])) #as{display:none}
-@media(prefers-reduced-transparency:reduce){#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){#view{background:#000}#top,#menu,#nav .tabs,#nav .toot{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 #pop{position:fixed;inset:calc(env(safe-area-inset-top) + 8px) 8px auto;margin:0 auto;width:auto;max-width:480px;border:0;padding:0;border-radius:22px;color:var(--ink);background:var(--soft);box-shadow:0 8px 28px #0009;touch-action:none}
 #pop:popover-open{animation:popin .25s ease-out}@keyframes popin{from{transform:translateY(-120%)}}
 #pop button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px 10px 12px;text-align:left}#pop img.pi{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none}
@@ -491,8 +495,8 @@ const VIS={unlisted:'未収載',private:'限定',direct:'DM'};
 function media(s){const list=s.media_attachments;if(!list.length)return null;const box=h('div',{class:'md'});
   const show=()=>{box.className='md';box.replaceChildren(...list.map(m=>{const u=safeUrl(m.url||m.remote_url),p=safeUrl(m.preview_url)||u;
     if(m.type==='audio'&&u)return h('audio',{src:u,controls:true,preload:'none','aria-label':m.description||'音声'});
-    if((m.type==='video'||m.type==='gifv')&&u){const im=safeUrl(m.preview_url);return h('button',{class:'vd','aria-label':'動画を再生: '+(m.description||'説明なし'),onclick:()=>zoom(list,m)},im&&h('img',{src:im,alt:'',loading:'lazy'}),icon('play'))}
-    if(m.type==='image'&&p)return h('button',{'aria-label':'画像を拡大: '+(m.description||'説明なし'),onclick:()=>zoom(list,m)},h('img',{src:p,alt:m.description||'',loading:'lazy'}));
+    if((m.type==='video'||m.type==='gifv')&&u){const im=safeUrl(m.preview_url);return h('button',{class:'vd','aria-label':'動画を再生: '+(m.description||'説明なし'),onclick:()=>zoom(list,m,box)},im&&h('img',{src:im,alt:'',loading:'lazy'}),icon('play'))}
+    if(m.type==='image'&&p)return h('button',{'aria-label':'画像を拡大: '+(m.description||'説明なし'),onclick:()=>zoom(list,m,box)},h('img',{src:p,alt:m.description||'',loading:'lazy'}));
     return blank(u?h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},'添付ファイルを開く'):'表示できない添付です')}))};
   if(s.sensitive||s.spoiler_text){box.className='md hide';const all=(...t)=>list.every(m=>t.includes(m.type));box.append(h('button',{onclick:show},(s.sensitive?'閲覧注意の':'')+(all('image')?'画像':all('video','gifv')?'動画':'メディア')+'を表示'))}else show();return box}
 function preview(s){const c=s.card,u=c&&safeUrl(c.url);if(!u||!c.title||s.media_attachments.length||s.spoiler_text)return null;const im=!s.sensitive&&safeUrl(c.image);let host='';try{host=new URL(u).host}catch{}
@@ -502,22 +506,49 @@ async function askCard(s){const m=/^https:\/\/([^/]+)\/users\/[^/]+\/statuses\/(
   if(s.card||!m||m[1]===S?.host||!['public','unlisted'].includes(s.visibility)||s.media_attachments.length||s.spoiler_text||s.quote)return;
   if(![...new DOMParser().parseFromString(s.content,'text/html').links].some(a=>!/mention|hashtag/.test(a.className)&&a.rel!=='tag'))return;
   try{s.card=(await call(m[1],'/api/v1/statuses/'+m[2],{wait:8000})).d?.card||null}catch{}}
+// 読み込めるまでの間、一覧の小さな絵を下に敷いておく（黒い画面を見せない）
+function underlay(el,m,ev){const u=safeUrl(m.preview_url);if(u){el.style.backgroundImage=`url(${JSON.stringify(u)})`;el.addEventListener(ev,()=>el.style.backgroundImage='',{once:true})}return el}
 // 拡大画面の動画。押した動画はすぐ再生する。形（横÷縦）はサーバーの情報で先に合わせ、読み込めたら実物に合わせる
-function movie(o){const m=o.x,z=m.meta?.original,el=h('video',{src:o.u,poster:safeUrl(m.preview_url),controls:true,playsinline:true,preload:'none',loop:m.type==='gifv','aria-label':o.alt||'動画'});
-  const fit=(w,h)=>{if(w>0&&h>0)el.style.setProperty('--r',w/h)};fit(z?.width,z?.height);el.addEventListener('loadedmetadata',()=>fit(el.videoWidth,el.videoHeight));el.addEventListener('error',()=>{if(el.isConnected)toast('動画を再生できませんでした。')});return el}
+function movie(o){const m=o.x,z=m.meta?.original,el=h('video',{src:o.u,poster:safeUrl(m.preview_url),playsinline:true,preload:'none',loop:m.type==='gifv','aria-label':o.alt||'動画'});
+  const fit=(w,h)=>{if(w>0&&h>0)el.style.setProperty('--r',w/h)};fit(z?.width,z?.height);underlay(el,m,'loadeddata');el.addEventListener('loadedmetadata',()=>fit(el.videoWidth,el.videoHeight));el.addEventListener('error',()=>{if(el.isConnected)toast('動画を再生できませんでした。')});return el}
+// 拡大画面で今見ているもの。el は k 番目の画像か動画、spot は一覧での元の場所
+let onView=null;
+const veilSpot=k=>{document.querySelectorAll('.md .gone').forEach(x=>x.classList.remove('gone'));onView?.spot(k)?.classList.add('gone')};
 // 閉じたら動画も止める（消さないと音だけ鳴り続ける）
-$('#view').addEventListener('close',e=>{const v=e.currentTarget;if(!v.open){v.querySelectorAll('video').forEach(x=>x.pause());v.replaceChildren()}});
+const clearView=()=>{const v=$('#view');onView=null;veilSpot();v.classList.remove('out');v.querySelectorAll('video').forEach(x=>x.pause());v.replaceChildren()};
+$('#view').addEventListener('close',e=>{const v=e.currentTarget;if(!v.open&&!v.classList.contains('out'))clearView()});
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches, GLIDE='ease-in-out';// 動きと時間は、本人のお手本（画面録画）に合わせた
+// 一覧の小さな絵とぴったり重なる位置・大きさ・切り抜き。b は拡大画面での枠。画面の外にあるときは null
+function onSpot(el,b,spot){const t=spot?.isConnected&&spot.getBoundingClientRect();if(!t||!t.width||t.bottom<=0||t.top>=innerHeight)return null;
+  const im=spot.querySelector('img'),q=el.naturalWidth?el.naturalWidth/el.naturalHeight:el.localName==='video'?b.width/b.height:im?.naturalWidth?im.naturalWidth/im.naturalHeight:t.width/t.height;
+  const w=Math.min(b.width,b.height*q),fit=im&&getComputedStyle(im).objectFit==='contain'?Math.min:Math.max,k=fit(t.width/w,t.height/(w/q));
+  return{transform:`translate(${t.left+t.width/2-b.left-b.width/2}px,${t.top+t.height/2-b.top-b.height/2}px) scale(${k})`,clipPath:`inset(${(b.height-t.height/k)/2}px ${(b.width-t.width/k)/2}px)`}}
+const FULL={transform:'none',clipPath:'inset(0px 0px)'};
+// 押した絵が、その場所から大きくなって開く
+function flyIn(k){const el=onView.el(k),ready=()=>{if(el.localName==='video')el.controls=true},at=!calm()&&onSpot(el,el.getBoundingClientRect(),onView.spot(k));veilSpot(k);
+  if(at)el.animate([at,FULL],{duration:300,easing:GLIDE}).onfinish=ready;else ready()}
+// 閉じるとき、今の位置から元の場所に縮んで戻る。画面はもう閉じているので、待たずに次の操作ができる
+function flyOut(from){const v=$('#view'),now=onView;if(!now||!from){clearView();return}
+  const{el,k,r,dark}=from,strip=el.closest('.strip'),spot=now.spot(k),end=()=>{if(onView===now)clearView()};el.getAnimations().forEach(a=>a.cancel());v.style.background='';v.animate([{backgroundColor:dark},{backgroundColor:'transparent'}],{duration:280,easing:GLIDE});v.style.transition=strip.style.transition=el.style.transition='none';strip.style.transform=el.style.transform='';
+  const b=el.getBoundingClientRect(),at=onSpot(el,b,spot);
+  const here={transform:`translate(${r.left+r.width/2-b.left-b.width/2}px,${r.top+r.height/2-b.top-b.height/2}px) scale(${r.width/b.width})`,clipPath:FULL.clipPath};
+  if(!at){el.animate([{...here,opacity:1},{...here,opacity:0}],{duration:200,fill:'forwards'}).onfinish=end;return}
+  // 着いたら元の絵を出し、上の絵をうすくして消す（動画の途中の場面から、ふわっと入れ替わる）
+  el.animate([here,at],{duration:280,easing:GLIDE,fill:'forwards'}).onfinish=()=>{if(onView!==now)return;spot.classList.remove('gone');el.animate([{opacity:1},{opacity:0}],{duration:100,fill:'forwards'}).onfinish=end}}
+// 閉じる直前の位置を覚える。out を付けておくと、閉じても絵は残る
+function leaveView(){const v=$('#view'),strip=v.querySelector('.strip');if(!onView||!strip||calm())return null;const k=Math.round(strip.scrollLeft/(strip.clientWidth||1)),el=onView.el(k);if(!el)return null;
+  const r=el.getBoundingClientRect(),dark=getComputedStyle(v).backgroundColor;v.querySelectorAll('video').forEach(x=>{x.pause();x.controls=false});v.classList.add('out');return{el,k,r,dark}}
 // 画像と動画の拡大。同じトゥートのものを横に並べ、スワイプ（パソコンでは左右キー）で切り替える
-function zoom(list,m){const v=$('#view'),film=x=>x.type==='video'||x.type==='gifv',ims=list.map(x=>({x,u:film(x)?safeUrl(x.url||x.remote_url):x.type==='image'&&(safeUrl(x.url||x.remote_url)||safeUrl(x.preview_url)),alt:x.description||''})).filter(x=>x.u),kind=ims.some(o=>film(o.x))?'画像や動画':'画像',i=ims.findIndex(o=>o.x===m),n=ims.length;
+function zoom(list,m,box){clearView();const v=$('#view'),film=x=>x.type==='video'||x.type==='gifv',ims=list.map(x=>({x,u:film(x)?safeUrl(x.url||x.remote_url):x.type==='image'&&(safeUrl(x.url||x.remote_url)||safeUrl(x.preview_url)),alt:x.description||''})).filter(x=>x.u),kind=ims.some(o=>film(o.x))?'画像や動画':'画像',i=ims.findIndex(o=>o.x===m),n=ims.length;
   const num=n>1&&h('div',{class:'num'},`${i+1} / ${n}`);
   // 最初の選択位置を画像側に置く（閉じるボタンに置くと、開いた直後に青枠が出る）
   const strip=h('div',{class:'strip',tabindex:'0',autofocus:true,'aria-label':n>1?`${kind}${n}件。横にスクロールで切り替え`:kind,role:'group',
-    onscroll:()=>{if(!num||!strip.clientWidth)return;const k=Math.round(strip.scrollLeft/strip.clientWidth);num.textContent=`${k+1} / ${n}`;[...strip.children].forEach((x,j)=>{if(j!==k)x.querySelector('video')?.pause()})}},
-    ims.map(o=>film(o.x)?h('div',{class:'mv'},movie(o)):h('div',{},h('img',{src:o.u,alt:o.alt}),o.alt&&h('p',{},o.alt))));
-  v.replaceChildren(...[h('button',{'aria-label':'閉じる','data-close':true},icon('x')),num,strip].filter(Boolean));v.style.background='';v.classList.remove('bare');pullClose(v,strip);tapZoom(v,strip);open(v);strip.scrollLeft=i*strip.clientWidth;strip.children[i]?.querySelector('video')?.play().catch(()=>{})}
+    onscroll:()=>{if(!num||!strip.clientWidth)return;const k=Math.round(strip.scrollLeft/strip.clientWidth);num.textContent=`${k+1} / ${n}`;if(v.open)veilSpot(k);[...strip.children].forEach((x,j)=>{if(j!==k)x.querySelector('video')?.pause()})}},
+    ims.map(o=>film(o.x)?h('div',{class:'mv'},movie(o)):h('div',{},underlay(h('img',{src:o.u,alt:o.alt}),o.x,'load'),o.alt&&h('p',{},o.alt))));
+  v.replaceChildren(...[h('button',{'aria-label':'閉じる','data-close':true},icon('x')),num,strip].filter(Boolean));v.style.background='';v.classList.remove('bare');pullClose(v,strip);tapZoom(v,strip);open(v);strip.scrollLeft=i*strip.clientWidth;onView={el:k=>strip.children[k]?.querySelector('img,video'),spot:k=>ims[k]&&box.isConnected?box.children[list.indexOf(ims[k].x)]:null};flyIn(i);strip.children[i]?.querySelector('video')?.play().catch(()=>{})}
 // 画像を引っぱると閉じる。隣に画像がある向きだけは切り替えに使う。2本指の拡大や長い説明文のスクロールは邪魔しない。動画の下の端は再生位置を動かす所なので使わない
 function pullClose(v,strip){let from=null,x=0,y=0,pull=false,done=false;
-  const draw=anim=>{const d=Math.hypot(x,y);strip.style.transition=v.style.transition=anim?'transform .2s,background-color .2s':'';strip.style.transform=d?`translate(${x}px,${y}px)`:'';v.style.background=d?`rgba(0,0,0,${Math.max(.3,1-d/500)})`:''};
+  const draw=anim=>{const d=Math.hypot(x,y);strip.style.transition=v.style.transition=anim?'transform .2s,background-color .2s':'';strip.style.transform=d?`translate(${x}px,${y}px) scale(${Math.max(.75,1-d/1200)})`:'';v.style.background=d?`rgba(0,0,0,${Math.max(.3,.89-d/500)})`:''};
   const stop=()=>{x=y=0;if(pull)draw(true);from=null;pull=false};
   // 指を右に動かすと前の画像、左に動かすと次の画像
   const next=x=>x>0?strip.scrollLeft>1:strip.scrollLeft<strip.scrollWidth-strip.clientWidth-1;
@@ -695,7 +726,7 @@ let after=null;
 addEventListener('popstate',e=>{leaving=0;const dl=upper();if(dl){
   if(dl.id==='compose'){keepDraft();if(dirty()){history.pushState({d:stack.length,g:1},'');askLeave();return}settle()}
   if(dl.id==='sheet'&&unsaved?.()){history.pushState({d:stack.length,g:1},'');leaveSheet();return}
-  dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.contains($('#toast'))){const t=$('#toast'),on=t.matches(':popover-open');(upper()||document.body).append(t);if(on)flip(t,true)}if(dl.id==='view')dl.replaceChildren();if(!opened.length)scrollTo(0,cur()?.y||0);f?.();setTimeout(announce,300);return}
+  const gone=dl.id==='view'&&leaveView();dl.close();const f=onClose;onClose=opened.pop()[1];if(dl.contains($('#toast'))){const t=$('#toast'),on=t.matches(':popover-open');(upper()||document.body).append(t);if(on)flip(t,true)}if(!opened.length)scrollTo(0,cur()?.y||0);if(dl.id==='view')flyOut(gone);f?.();setTimeout(announce,300);return}
   const d=e.state?.d||0;if(!S||stack.length<=d)return;while(stack.length>d)stack.pop().el.remove();paint();const f=after;after=null;f?.()});
 function go(t){if(stack.length){after=()=>{if(t!==tab)go(t)};goBack(stack.length);return}
   if(t===tab){if(scrollY>50)scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else cur().reload?.();return}

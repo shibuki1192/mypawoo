@@ -118,9 +118,9 @@ with sync_playwright() as pw:
         if name:shot(name)
         P('touchEnd');g.wait_for_timeout(400)
     is_open=lambda:g.locator('#view[open]').count()==1
-    def view(i,n=92):g.locator(f'.st[data-id="{n}"] .md button').nth(i).click();g.wait_for_timeout(300);return g.evaluate('scrollY')
+    def view(i,n=92):g.locator(f'.st[data-id="{n}"] .md button').nth(i).click();g.wait_for_timeout(450);return g.evaluate('scrollY')
     for i,dx,dy,name in((1,30,200,'18pull'),(1,30,-200,'19up'),(0,200,20,None),(2,-200,20,'20last'),(0,0,-200,None),(2,0,200,None)):
-        y0=view(i);assert num()==f'{i+1} / 3' and y0>100;assert g.evaluate("getComputedStyle(document.querySelector('#view')).backgroundColor")=='rgb(0, 0, 0)'
+        y0=view(i);assert num()==f'{i+1} / 3' and y0>100;assert g.evaluate("getComputedStyle(document.querySelector('#view')).backgroundColor")=='rgba(0, 0, 0, 0.89)'
         pull(dx*.3,dy*.3,40);assert is_open() and num()==f'{i+1} / 3' and g.evaluate("document.querySelector('#view .strip').style.transform")=='',(i,dx,dy)
         pull(dx,dy,name=name);assert not is_open() and g.evaluate('scrollY')==y0 and g.locator('#me').is_visible() and not g.locator('.focus').count(),(i,dx,dy,g.evaluate('scrollY'),y0)
     y0=view(0);pull(-250,0);assert is_open() and num()=='2 / 3';pull(-250,0);assert num()=='3 / 3';pull(250,0);assert is_open() and num()=='2 / 3' and g.evaluate('scrollY')==y0;g.click('#view button');g.wait_for_timeout(200)
