@@ -926,7 +926,10 @@ const free=l=>l.forEach(f=>{if(f.el){f.el.removeAttribute('src');f.el.load()}URL
 const what=()=>C.files.some(f=>f.video)?'動画':'画像';
 // 動画を小さくしている間の進み具合
 function working(f){const n=h('span'),b=h('progress',{max:1});f.show=()=>{const p=Math.min(99,Math.floor(f.work*100));b.value=f.work;n.textContent=`動画を小さくしています… ${p}%`};f.show();return h('div',{class:'work'},n,b,h('small',{},'終わるまで、このまま画面を開いておいてください。文は書けます。'))}
-function drawFiles(){$('#sensl span').textContent=what()+'を閲覧注意にする';$('#ups').replaceChildren(...C.files.map(f=>h('div',{class:'up'},f.video&&!f.old?f.el??=h('video',{src:f.url+'#t=0.1',muted:true,playsinline:true,preload:'metadata'}):h('img',{src:f.url,alt:''}),h('input',{class:'field','aria-label':what()+'の説明',placeholder:what()+'の説明（任意）',maxlength:1500,value:f.alt,oninput:e=>{f.alt=e.target.value;if(!f.old)f.mid=null;key=null}}),h('button',{type:'button','aria-label':what()+'を外す',onclick:()=>{free([f]);C.files=C.files.filter(x=>x!==f);key=null;drawFiles()}},icon('x')),f.work!=null?working(f):f.note&&h('p',{},f.note))));$('#ups').hidden=$('#sensl').hidden=!C.files.length;$('#pollb').disabled=C.files.length>0;count()}
+// 画像や動画の下に出す状態。写真は、終わったときにここだけを書きかえる（説明を書いている途中の入力欄を作り直さないため）
+const under=f=>f.st=f.fix?h('p',{},'写真を投稿できる大きさに整えています…'):f.work!=null&&f.video?working(f):f.note?h('p',{},f.note):document.createComment('');
+const restate=f=>{f.st?.replaceWith(under(f));count()};
+function drawFiles(){$('#sensl span').textContent=what()+'を閲覧注意にする';$('#ups').replaceChildren(...C.files.map(f=>h('div',{class:'up'},f.video&&!f.old?f.el??=h('video',{src:f.url+'#t=0.1',muted:true,playsinline:true,preload:'metadata'}):f.img=h('img',{src:f.url,alt:''}),h('input',{class:'field','aria-label':what()+'の説明',placeholder:what()+'の説明（任意）',maxlength:1500,value:f.alt,oninput:e=>{f.alt=e.target.value;if(!f.old)f.mid=null;key=null}}),h('button',{type:'button','aria-label':what()+'を外す',onclick:()=>{free([f]);C.files=C.files.filter(x=>x!==f);key=null;drawFiles()}},icon('x')),under(f))));$('#ups').hidden=$('#sensl').hidden=!C.files.length;$('#pollb').disabled=C.files.length>0;count()}
 // 公開範囲と言語はツールの帯に小さく出し、投稿ボタンにも公開範囲の印を付ける
 const VICON={public:'globe',unlisted:'unlock',private:'lock',direct:'mail'},LANG={ja:'日本語',en:'英語',ko:'韓国語',zh:'中国語',es:'スペイン語',fr:'フランス語',de:'ドイツ語',pt:'ポルトガル語',ru:'ロシア語',id:'インドネシア語',th:'タイ語',vi:'ベトナム語'};
 function drawSend(){const v=$('#vis').value;$('#visi').replaceChildren(icon(VICON[v]));$('#langi').textContent=$('#lang').value.toUpperCase();$('#send').replaceChildren(...(C.busy?[spinner(),h('span',{class:'busy'},C.files.some(f=>f.video&&!f.mid)?'動画を送信中…':C.ed?'保存中…':'投稿中…')]:C.at==null?[icon(VICON[v]),C.ed?'保存':'投稿']:[icon('clock'),'予約']))}
@@ -937,7 +940,7 @@ function setAt(on){key=null;C.at=null;if(on){const d=new Date(Date.now()+18e5);d
 const TERM=[[300,'5分'],[1800,'30分'],[3600,'1時間'],[21600,'6時間'],[43200,'12時間'],[86400,'1日'],[259200,'3日'],[604800,'7日']];
 // アンケートの上限（選択肢の数と文字数）はサーバーに聞く。分かるまでは、どのサーバーでも使える4つと50文字
 const caps={},capOf=()=>caps[S.host]?.max||{n:4,len:50};
-const askCaps=()=>{const c=caps[S.host]??={};return c.ask??=api('/api/v1/instance',{wait:10000}).then(({d})=>{const x=d.configuration?.polls||{};c.max={n:x.max_options||4,len:x.max_characters_per_option||50}}).catch(()=>{c.ask=null})};
+const askCaps=()=>{const c=caps[S.host]??={};return c.ask??=api('/api/v1/instance',{wait:10000}).then(({d})=>{const x=d.configuration?.polls||{};c.media=d.configuration?.media_attachments;c.max={n:x.max_options||4,len:x.max_characters_per_option||50}}).catch(()=>{c.ask=null})};
 function setPoll(p){key=null;C.poll=p;const box=$('#pollp');box.hidden=!p;$('#pollb').setAttribute('aria-pressed',!!p);$('#file').disabled=!!p;if(!p)return box.replaceChildren();
   const add=h('button',{type:'button',class:'pill',onclick:()=>{p.opts.push('');redo(p.opts.length-1)}},icon('plus'),'選択肢を追加');
   // 打っている途中で上限が分かっても、入力欄は作り直さない（キーボードが閉じてしまうため）
@@ -1207,9 +1210,34 @@ async function addVideo(f){const c=C;let m={};try{m=(await api('/api/v1/instance
   try{const o=await shrink(f,max,px,p=>{x.work=p;x.show?.()},alive);if(!o||!alive())return;x.f=o;x.work=null;x.note=`${mb(f.size)} から ${mb(o.size)} に小さくしました`;drawFiles()}
   catch(e){if(alive()){c.files=c.files.filter(y=>y!==x);drawFiles();bad('status'in e?e.message:cant().message,x)}}
   finally{document.removeEventListener('visibilitychange',awake);lock?.release().catch(()=>{})}}
+/* ---- 大きい写真を、サーバーの上限に合わせる ---- */
+// 上限に収まっている画像は、手を加えずそのまま送る。超えるときだけ、上限いっぱいの大きさで作り直す。何枚もあるときは1枚ずつ（メモリーを使いすぎないため）
+let photoQ=Promise.resolve();
+async function fitPhoto(x,c){const alive=()=>C===c&&!c.done&&c.files.includes(x),f=x.f,heic=/hei[cf]$/.test(f.type),gif=f.type==='image/gif';if(!alive())return;
+  try{const im=new Image();im.src=x.url;const ok=await im.decode().then(()=>true,()=>false),w=im.naturalWidth,h0=im.naturalHeight;
+    // どのサーバーでも通る大きさなら、上限を聞かずに終わる
+    if(heic||f.size>=8e6||w*h0>8294400){await askCaps();const m=caps[S.host]?.media||{},max=m.image_size_limit||10485760,px=m.image_matrix_limit||16777216;if(!alive())return;
+      if(gif){if(f.size>=max)throw fail(`${Math.floor(max/1048576)}MB以上のGIFは投稿できません。`)}// 作り直すと動きが止まるので、GIFはそのまま
+      else if(heic||f.size>=max||w*h0>px){if(!ok)throw fail('この画像は読み込めませんでした。写真アプリから選び直してください。');x.fix=true;restate(x);
+        const o=await remake(im,f,max,px);if(!alive())return;URL.revokeObjectURL(x.url);x.f=o.f;x.url=URL.createObjectURL(o.f);if(x.img)x.img.src=x.url;
+        if(o.w<w)x.note=`上限に合わせて縮めました（${w}×${h0} から ${o.w}×${o.h}）`;else if(f.size>=max)x.note=`上限に合わせて ${(f.size/1048576).toFixed(1)}MB から ${(o.f.size/1048576).toFixed(1)}MB にしました`}}
+    x.work=null;x.fix=false;key=null;restate(x)}
+  catch(e){if(!alive())return;free([x]);c.files=c.files.filter(y=>y!==x);drawFiles();toast('status'in e?e.message:'この画像は投稿できる大きさにできませんでした。')}}
+// 16777216画素（4096×4096）は、古いiPhoneのブラウザーが一度に描ける広さの限界
+async function remake(im,f,max,px){const w=im.naturalWidth,h0=im.naturalHeight,cv=h('canvas'),make=(t,q)=>new Promise(k=>cv.toBlob(k,t,q)),clear=/png|webp/.test(f.type);
+  // iPhoneの写真の鮮やかな色（Display P3）を保つ。色の情報はファイルの先のほうに書いてある
+  const wide=new TextDecoder('latin1').decode(await f.slice(0,262144).arrayBuffer()).replace(/\0/g,'').includes('Display P3');
+  try{for(let k=Math.min(1,Math.sqrt(Math.min(px,16777216)/(w*h0))),n=0;n<8;n++,k*=.8){const W=cv.width=Math.max(1,Math.floor(w*k+1e-6)),H=cv.height=Math.max(1,Math.floor(h0*k+1e-6)),cx=cv.getContext('2d',wide?{colorSpace:'display-p3'}:{});if(!cx)continue;
+      cx.imageSmoothingQuality='high';cx.drawImage(im,0,0,W,H);
+      // PNGなどは、透明な所や文字のくっきりさを保てるPNGを先に試す。入らなければJPEG（透明な所は白）
+      if(clear&&!n){const b=await make('image/png');if(b&&b.size<max)return{f:new File([b],'photo.png',{type:'image/png'}),w:W,h:H}}
+      cx.globalCompositeOperation='destination-over';cx.fillStyle='#fff';cx.fillRect(0,0,W,H);
+      for(const q of[.95,.9,.85,.8]){const b=await make('image/jpeg',q);if(!b)break;if(b.size<max)return{f:new File([b],'photo.jpg',{type:'image/jpeg'}),w:W,h:H}}}
+    throw fail('この画像は投稿できる大きさにできませんでした。')}
+  finally{cv.width=cv.height=0}}
 $('#file').addEventListener('change',e=>{const v=[...e.target.files].find(f=>/^video\/(mp4|quicktime|webm)$/.test(f.type));if(v||C.files.some(f=>f.video)){const ok=!C.files.length&&e.target.files.length===1;e.target.value='';return ok?addVideo(v):toast('動画は1本だけ付けられます。画像とは一緒に付けられません。')}
-  for(const f of e.target.files){if(C.files.length>=4){toast('画像は4枚までです。');break}if(!/^image\/(jpeg|png|gif|webp)$/.test(f.type)){toast('JPEG、PNG、GIF、WebPの画像か、MP4、MOV、WebMの動画を選んでください。');continue}if(f.size>10485760){toast('10MBを超える画像は投稿できません。');continue}C.files.push({f,alt:'',url:URL.createObjectURL(f)})}e.target.value='';key=null;drawFiles()});
-async function upload(x){if(x.back&&x.alt!==x.was){await api('/api/v1/media/'+encodeURIComponent(x.mid),{method:'PUT',json:{description:x.alt}});x.was=x.alt}if(x.mid)return x.mid;const form=new FormData();form.append('file',x.f);if(x.alt)form.append('description',x.alt);const{d,r}=await api('/api/v2/media',{method:'POST',form});
+  for(const f of e.target.files){if(C.files.length>=4){toast('画像は4枚までです。');break}if(!/^image\/(jpeg|png|gif|webp|hei[cf])$/.test(f.type)){toast('JPEG、PNG、GIF、WebPの画像か、MP4、MOV、WebMの動画を選んでください。');continue}const x={f,alt:'',url:URL.createObjectURL(f),work:0},c=C;c.files.push(x);photoQ=photoQ.then(()=>fitPhoto(x,c))}e.target.value='';key=null;drawFiles()});
+async function upload(x){if(x.back&&x.alt!==x.was){await api('/api/v1/media/'+encodeURIComponent(x.mid),{method:'PUT',json:{description:x.alt}});x.was=x.alt}if(x.mid)return x.mid;const form=new FormData();form.append('file',x.f);if(x.alt)form.append('description',x.alt);const{d,r}=await api('/api/v2/media',{method:'POST',form}).catch(e=>{throw/images are not supported/.test(e.message)?fail('画像の縦横が大きすぎて、サーバーに断られました。小さくしてから試してください。',e.status):e});
   if(r.status===202){for(let i=0;;i++){if(i>=(x.video?200:30))throw fail(what()+'の処理が終わりません。少し待って投稿し直してください。');await new Promise(k=>setTimeout(k,1500));if((await api('/api/v1/media/'+d.id)).r.status===200)break}}return x.mid=d.id}
 $('#compose form').addEventListener('submit',async e=>{e.preventDefault();if(C.busy)return;const s=S,c=C,opts=c.poll?.opts.map(x=>x.trim()).filter(Boolean),at=c.at==null?null:new Date(c.at);
   if(opts&&opts.length<2)return toast('選択肢を2つ以上書いてください。');if(opts&&new Set(opts).size<opts.length)return toast('同じ選択肢が2つあります。');
