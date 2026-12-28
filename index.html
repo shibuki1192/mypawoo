@@ -102,6 +102,8 @@ button:disabled{cursor:default;opacity:.4}
 .tx{overflow-wrap:anywhere;margin-top:1px}
 .tx p{margin:0 0 .6em}.tx p:last-child{margin:0}
 .at{color:var(--link)}
+/* 長い本文。10行分だけ見せて、下の端をぼかす */
+.tx.fold{max-height:210px;overflow:hidden;mask-image:linear-gradient(#000 calc(100% - 44px),#0000)}.unfold{position:relative;display:block;min-height:44px;margin:-10px 0 -4px;padding-right:24px;color:var(--link);font-weight:600}
 .emo{height:1.35em;vertical-align:-.3em}
 .cw{position:relative;display:block;width:100%;min-height:29px;margin:2px 0 4px;padding:4px 10px;border-radius:8px;background:var(--cover);color:#363c4a;overflow-wrap:anywhere}.cw::after{content:"";position:absolute;inset:-5px 0 -10px}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--fill);color:var(--link);border-radius:22px;padding:0 16px;min-height:44px;font-size:15px;font-weight:600}.pill svg{width:19px;height:19px;flex:none}
@@ -508,6 +510,13 @@ const skip=(w,ctx)=>ctx!=='account'&&[w,w.reblog].some(x=>x&&away.has(x.account.
 const post=(ctx,pin)=>w=>{if(skip(w,ctx))return null;const f=hit(w,ctx),make=()=>card(w,false,null,pin,ctx);return f?veil(w,f,byOf((w.reblog||w).account,w.account),make):make()};
 // 注意書きのボタン。押すと、隠してある本文を開け閉めする
 const cwBtn=(s,body,at)=>{if(!s.spoiler_text)return null;body.hidden=true;const b=h('button',{...at,class:'cw','aria-expanded':'false',onclick:()=>{body.hidden=!body.hidden;b.setAttribute('aria-expanded',!body.hidden)}},emojify(s.spoiler_text,s.emojis));return b};
+// 本文がおよそ何行になるか。w は1行に入る全角の文字数。一覧に足す前に決めたいので、実際の高さは測らない（測ると、長い一覧が重くなる）
+function rows(box,w){let n=0,x=0;const nl=()=>{n+=Math.max(1,Math.ceil(x/w));x=0};
+  const walk=e=>{for(const c of e.childNodes)if(c.nodeType===3)for(const ch of c.data)x+=ch<'\u0250'?.48:1;else if(c.localName==='br')nl();else if(c.localName==='img')x+=1.35;else{const b=/^(p|li|blockquote|pre)$/.test(c.localName);if(b&&x)nl();walk(c);if(b){if(x)nl();n+=.4}}};
+  walk(box);if(x)nl();return n}
+// 15行を超える本文は途中までにして、続きを開くボタンを返す。1〜2行だけ隠れることがないよう、見せるのは10行
+function fold(tx,wide){if(rows(tx,(Math.min(innerWidth,640)-(wide?26:86))/14)<=15)return null;tx.classList.add('fold');
+  const b=h('button',{class:'unfold',onclick:()=>{tx.classList.remove('fold');b.remove()}},'続きを読む');return b}
 // 小さな画像を横に並べる。閲覧注意のときや、小さな絵がない添付があるときは件数だけ。clip なら動画の絵も出す
 const thumbs=(s,clip)=>{const ms=s.media_attachments||[],pic=m=>m.type==='image',u=m=>(clip||pic(m))&&safeUrl(m.preview_url)||(pic(m)&&safeUrl(m.url));if(!ms.length)return null;
   return!s.sensitive&&ms.every(u)?h('div',{class:'im'},ms.map(m=>h('img',{src:u(m),alt:m.description||'画像',loading:clip&&'lazy'}))):h('div',{class:'c'},`${ms.every(pic)?'画像':'メディア'} ${ms.length}件${s.sensitive?'（閲覧注意）':''}`)};
@@ -525,9 +534,11 @@ const rxId=e=>e.domain&&(e.url||e.static_url)?e.name+'@'+e.domain:e.name;
 function reactions(s,focus,send){const l=(s.emoji_reactions||[]).filter(e=>e.count>0);if(!l.length)return null;const n=focus||l.length<9?l.length:7;
   return h('div',{class:'rx'},l.slice(0,n).map(e=>h('button',{'aria-pressed':String(!!e.me),'aria-label':`${e.name} ${e.count}件${e.me?'。押すと取り消し':''}`,onclick:x=>send(rxId(e),!e.me,x.currentTarget)},h('span',{},rxFace(e),h('b',{},String(e.count))))),n<l.length&&h('button',{'aria-label':'リアクションをすべて見る',onclick:()=>thread(s)},h('span',{},'+'+(l.length-n))))}
 function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me.id,secret=s.visibility==='private'||s.visibility==='direct',again=n=>card(w.reblog?{...w,reblog:n}:n,focus,nt,pin,ctx);
-  const body=h('div',{},h('div',{class:'tx'},rich(s.content,s.emojis,s)),poll(s.poll,s.emojis),quoted(s,ctx)),md=media(s),cw=cwBtn(s,body);
-  // 操作のあと、届いた新しい内容で描き直す。開いた注意書きと画像はそのままにする
-  const redraw=n=>{n.card||=s.card;const fresh=again(n);if(cw&&!body.hidden)fresh.querySelector('.cw')?.click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);return fresh};
+  // 読むために開くトゥート画面と、自分で開く注意書きの中は、折りたたまない
+  const tx=h('div',{class:'tx'},rich(s.content,s.emojis,s)),cont=focus||ctx==='thread'||s.spoiler_text?null:fold(tx,nt);
+  const body=h('div',{},tx,cont,poll(s.poll,s.emojis),quoted(s,ctx)),md=media(s),cw=cwBtn(s,body);
+  // 操作のあと、届いた新しい内容で描き直す。開いた注意書き、続き、画像はそのままにする
+  const redraw=n=>{n.card||=s.card;const fresh=again(n);if(cw&&!body.hidden)fresh.querySelector('.cw')?.click();if(cont&&!tx.classList.contains('fold'))fresh.querySelector('.unfold')?.click();const old=el.querySelector('.md'),nu=fresh.querySelector('.md');if(old&&nu)nu.replaceWith(old);el.replaceWith(fresh);return fresh};
   const toggle=(act,flag,cls,ic,label,count)=>h('button',{class:cls,'aria-pressed':String(!!s[flag]),'aria-label':label,onclick:e=>guard(async()=>{const was=!!s[flag],{d}=await api(`/api/v1/statuses/${s.id}/${was?'un':''}${act}`,{method:'POST'}),n=d.reblog||d;
       n[flag]=!was;redraw(n).querySelector('.'+cls).focus({preventScroll:true})},e.currentTarget)},icon(ic,!s[flag]),count?String(count):'');
   const send=(name,on,btn)=>guard(async()=>{const{d}=await api(`/api/v1/statuses/${s.id}/emoji_reactions/${encodeURIComponent(name)}`,{method:on?'PUT':'DELETE'});if(on)store.set(own('react'),[name,...(store.get(own('react'))||[]).filter(x=>x!==name)].slice(0,14));redraw(d.reblog||d)},btn);
@@ -836,12 +847,19 @@ const when=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',
 function setAt(on){key=null;C.at=null;if(on){const d=new Date(Date.now()+18e5);d.setMinutes(60,0,0);C.at=$('#at').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}$('#atp').hidden=!on;$('#atb').setAttribute('aria-pressed',on);drawSend()}
 // アンケート。サーバーの決まりで、画像とは一緒に付けられない
 const TERM=[[300,'5分'],[1800,'30分'],[3600,'1時間'],[21600,'6時間'],[43200,'12時間'],[86400,'1日'],[259200,'3日'],[604800,'7日']];
+// アンケートの上限（選択肢の数と文字数）はサーバーに聞く。分かるまでは、どのサーバーでも使える4つと50文字
+const caps={},capOf=()=>caps[S.host]?.max||{n:4,len:50};
+const askCaps=()=>{const c=caps[S.host]??={};return c.ask??=api('/api/v1/instance',{wait:10000}).then(({d})=>{const x=d.configuration?.polls||{};c.max={n:x.max_options||4,len:x.max_characters_per_option||50}}).catch(()=>{c.ask=null})};
 function setPoll(p){key=null;C.poll=p;const box=$('#pollp');box.hidden=!p;$('#pollb').setAttribute('aria-pressed',!!p);$('#file').disabled=!!p;if(!p)return box.replaceChildren();
+  const add=h('button',{type:'button',class:'pill',onclick:()=>{p.opts.push('');redo(p.opts.length-1)}},icon('plus'),'選択肢を追加');
+  // 打っている途中で上限が分かっても、入力欄は作り直さない（キーボードが閉じてしまうため）
+  const limit=()=>{const m=capOf();add.hidden=p.opts.length>=m.n;for(const x of box.querySelectorAll('.po input'))x.maxLength=m.len};
   const redo=i=>{setPoll(p);box.querySelectorAll('.po input')[i]?.focus()};
-  box.replaceChildren(...p.opts.map((v,i)=>h('div',{class:'po'},h('input',{class:'field',placeholder:`選択肢${i+1}`,'aria-label':`選択肢${i+1}`,maxlength:50,value:v,oninput:e=>{p.opts[i]=e.target.value;key=null}}),h('button',{type:'button','aria-label':`選択肢${i+1}を外す`,disabled:p.opts.length<3,onclick:()=>{p.opts.splice(i,1);redo(-1)}},icon('x')))),
-    p.opts.length<4&&h('button',{type:'button',class:'pill',onclick:()=>{p.opts.push('');redo(p.opts.length-1)}},icon('plus'),'選択肢を追加'),
+  box.replaceChildren(...p.opts.map((v,i)=>h('div',{class:'po'},h('input',{class:'field',placeholder:`選択肢${i+1}`,'aria-label':`選択肢${i+1}`,value:v,oninput:e=>{p.opts[i]=e.target.value;key=null}}),h('button',{type:'button','aria-label':`選択肢${i+1}を外す`,disabled:p.opts.length<3,onclick:()=>{p.opts.splice(i,1);redo(-1)}},icon('x')))),
+    add,
     h('div',{class:'pr'},h('span',{},'受付期間'),h('span',{class:'pill pop'},h('select',{'aria-label':'受付期間',onchange:e=>{p.term=+e.target.value;key=null}},[...(p.end?[[0,'今のまま（'+when(p.end)+'）']]:[]),...TERM].map(([n,l])=>h('option',{value:n,selected:n===p.term},l))),icon('updown'))),
-    h('label',{class:'pr'},h('span',{},'複数選べるようにする'),sw({checked:p.multi,onchange:e=>{p.multi=e.target.checked;key=null}})),...(p.end?[h('small',{},'選択肢や「複数選べる」を変えると、これまでの票は消えます。')]:[]))}
+    h('label',{class:'pr'},h('span',{},'複数選べるようにする'),sw({checked:p.multi,onchange:e=>{p.multi=e.target.checked;key=null}})),...(p.end?[h('small',{},'選択肢や「複数選べる」を変えると、これまでの票は消えます。')]:[]));
+  limit();if(!caps[S.host]?.max)askCaps().then(()=>{if(C.poll===p&&add.isConnected)limit()})}
 // 投稿画面の上に重ねる画面（絵文字、予約した投稿）
 function sheet(title,...kids){const d=$('#sheet');d.setAttribute('aria-label',title);d.querySelector('h2').textContent=title;d.querySelector('.ed')?.remove();d.querySelector('.b').replaceChildren(...kids);open(d);d.scrollTop=0}
 // 絵文字はサーバー独自のもの。ふつうの絵文字はキーボードから入れられる
