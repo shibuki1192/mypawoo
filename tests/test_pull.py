@@ -20,6 +20,11 @@ with sync_playwright() as pw:
     H=lambda:g.evaluate("document.querySelector('#ptr').offsetHeight");shown=lambda i:g.locator(f'.st[data-id="{i}"]').count()
     asked=lambda p='/api/v1/timelines/home':sum(1 for x in log if isinstance(x,tuple) and x[1]==p and 'since_id' not in x[2] and 'max_id' not in x[2])
     idle=lambda:next((1 for _ in range(80) if H()==0 or g.wait_for_timeout(50)),0) or (_ for _ in ()).throw(AssertionError('印が消えない'))
+    # 上のバーは画面に固定し、一覧はそのすぐ下から始まる。途中まで進んでも、引っ張っている間も動かない
+    top=lambda:g.evaluate("(()=>{const r=document.querySelector('#top').getBoundingClientRect();return[r.top,r.left,r.width,r.bottom]})()")
+    t0=top();assert t0[:3]==[0,0,393] and g.evaluate("getComputedStyle(document.querySelector('#top')).position")=='fixed' and g.evaluate("document.querySelector('#main').getBoundingClientRect().top")==t0[3],t0
+    g.evaluate('scrollTo(0,600)');g.wait_for_timeout(100);assert top()==t0;g.evaluate('scrollTo(0,0)');g.wait_for_timeout(100)
+    g.evaluate("window.tops=[];document.addEventListener('touchmove',()=>tops.push(document.querySelector('#top').getBoundingClientRect().top))");drag(0,60);g.wait_for_timeout(300);assert g.evaluate('tops.length>5&&tops.every(x=>x===0)') and top()==t0
     # 引っ張って離すと更新され、待つ間も今の一覧は残る。トゥートは開かない
     n=asked();posted.insert(0,st(300));late[0]=600;drag(0,150,'p1pull');g.wait_for_timeout(250);assert H()==50 and shown(100)==1 and shown(300)==0;g.screenshot(path=OUT/'p2load.png')
     g.wait_for_selector('.st[data-id="300"]');idle();late[0]=0;assert asked()==n+1 and shown(100)==1 and not g.locator('.focus').count() and g.evaluate('scrollY')==0
