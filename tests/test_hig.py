@@ -75,6 +75,21 @@ with sync_playwright() as pw:
     twice(100,396);assert big()==2.5 and g.locator('#view.bare').count()==0;edge=lambda:g.evaluate("new DOMMatrix(getComputedStyle(document.querySelector('#view img')).transform).e");assert abs(edge()-144.75)<2,edge();g.screenshot(path=OUT/'hig-zoom.png')
     drag(100,400,280,0);assert big()==2.5 and abs(edge()-294.75)<2,edge();drag(300,400,-250,0);assert abs(edge()-44.75)<2 and g.inner_text('#view .num')=='1 / 2',edge()
     drag(200,300,0,250);assert g.locator('#view[open]').count()==1;twice(200,396);assert big()==1
+    # 2本指: 画像だけが大きくなり、画面（後ろのタイムライン）は拡大も縮小もしない。指の間の所は指の間に残る
+    val=lambda k:g.evaluate("k=>new DOMMatrix(getComputedStyle(document.querySelector('#view img')).transform)[k]",k);page_=lambda:g.evaluate("[visualViewport.scale,visualViewport.offsetTop,scrollY,document.querySelector('main').getBoundingClientRect().top]");pc=c.new_cdp_session(g);P0=page_()
+    def pinch(a,b,cx=196,cy=396,mid=None,lift=False):
+        P=lambda t,ds:pc.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[dict(x=cx+d,y=cy,id=i) for i,d in enumerate(ds)]))
+        P('touchStart',[-a]);P('touchStart',[-a,a])
+        for i in range(1,11):z=a+(b-a)*i/10;P('touchMove',[-z,z]);g.wait_for_timeout(16)
+        if mid:mid()
+        P('touchEnd',[-b] if lift else []);wait(20 if lift else 500)
+        if lift:P('touchEnd',[]);wait(500)
+    def same():assert page_()==P0,(page_(),P0)
+    pinch(40,120,mid=same);assert abs(val('a')-3)<.05 and g.locator('#view .big').count()==1,val('a');same();g.screenshot(path=OUT/'hig-pinch.png')
+    drag(200,400,60,0);assert abs(val('e')-60)<3,val('e');pinch(120,60,mid=lambda:same() or g.screenshot(path=OUT/'hig-pinch-out.png'));assert abs(val('a')-1.5)<.05
+    def small():same();assert .69<val('a')<1
+    pinch(120,30,mid=small);assert val('a')==1 and not g.locator('#view .big').count();same();pinch(20,180,lift=True);assert val('a')==5;twice(200,396);assert val('a')==1 and g.locator('#view[open]').count()==1
+    pinch(40,80,cx=100);assert abs(val('a')-2)<.05 and abs(val('e')-96.5)<3,val('e');twice(200,396);assert val('a')==1
     # 1回だけ押すと、ボタンや説明が消えて画像だけになる。もう一度で戻る
     g.touchscreen.tap(200,396);wait(700);assert g.evaluate("getComputedStyle(document.querySelector('#view [data-close]')).opacity")=='0';g.touchscreen.tap(200,396);wait(700);assert g.evaluate("getComputedStyle(document.querySelector('#view [data-close]')).opacity")=='1'
     drag(300,400,-250,0);assert g.inner_text('#view .num')=='2 / 2';drag(200,300,0,250);assert not g.locator('#view[open]').count()
