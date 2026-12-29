@@ -90,6 +90,8 @@ with sync_playwright() as pw:
     def small():same();assert .69<val('a')<1
     pinch(120,30,mid=small);assert val('a')==1 and not g.locator('#view .big').count();same();pinch(20,180,lift=True);assert val('a')==5;twice(200,396);assert val('a')==1 and g.locator('#view[open]').count()==1
     pinch(40,80,cx=100);assert abs(val('a')-2)<.05 and abs(val('e')-96.5)<3,val('e');twice(200,396);assert val('a')==1
+    # スクロール直後の2本指は、ページ側では止められないので、viewport の指定で止める（iPhoneだけの動きなので、指定があることだけを見る）
+    assert all(x in g.locator('meta[name=viewport]').get_attribute('content') for x in('user-scalable=no','minimum-scale=1','maximum-scale=1'))
     # 写真を開いていないとき、投稿画面、メニューでも、2本指で画面は拡大・縮小しない。1本指では今までどおり動く
     g.click('#view [data-close]');wait(700);pinch(30,150,mid=same);same();pinch(150,30,mid=same);same()
     sw=lambda dy:pc.send('Input.synthesizeScrollGesture',dict(x=196,y=500,yDistance=dy,speed=1600));sw(-300);wait(300);assert g.evaluate('scrollY')>200;P0=page_();pinch(30,150,mid=same);same();g.evaluate('scrollTo(0,0)');wait()
