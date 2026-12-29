@@ -137,4 +137,7 @@ with sync_playwright() as pw:
     c,g=start(320,568);assert g.evaluate("[...document.querySelectorAll('#nav .tabs button')].every(b=>{const r=document.createRange();r.selectNodeContents(b.lastChild);return r.getBoundingClientRect().width<=b.offsetWidth+4})");c.close()
     # iPhoneの「コントラストを上げる」がオンのときは、文字をさらに明るくする
     c=b.new_context(contrast='more');g=c.new_page();g.set_content(html);assert g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--sub')")=='#c6cee0';c.close()
+    # ホーム画面から開いたとき、中身の短い画面でも、ページは画面ちょうどの高さ（下のタブが浮かず、余計にスクロールもしない）
+    c=b.new_context(viewport=dict(width=393,height=852));g=c.new_page();d=c.new_cdp_session(g);d.send('Emulation.setSafeAreaInsetsOverride',dict(insets=dict(top=59,bottom=34)))
+    g.set_content('<!DOCTYPE html>'+re.search('<style>.*?</style>',html,re.S)[0].replace('(display-mode:standalone)',' all')+'<p>短い</p>');H=g.evaluate("[getComputedStyle(document.documentElement).minHeight,document.documentElement.offsetHeight,document.documentElement.scrollHeight]");assert H[0]!='0px' and H[1:]==[852,852],H;c.close()
     print('errs',errs);b.close()

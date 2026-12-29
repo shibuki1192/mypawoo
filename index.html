@@ -54,6 +54,9 @@ button:disabled{cursor:default;opacity:.4}
 /* 読み込み中の印。止まって見えると固まったように見えるので「視差効果を減らす」でも回す */
 .spinner{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:middle;background:conic-gradient(#0000,currentColor);mask:radial-gradient(closest-side,#0000 44%,#000 47%) intersect,repeating-conic-gradient(#000 0 16deg,#0000 16deg 45deg);animation:turn .9s steps(8) infinite!important}
 
+/* iPhoneのホーム画面から開いたとき、中身が画面より短いと、画面の高さが上の時計の分だけ短く扱われ、下のタブが浮く（iOS 26の不具合、WebKit 301108）。ページをいつも画面いっぱいの高さにして防ぐ */
+@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+
 /* ログイン */
 #login{min-height:100dvh;background:var(--panel);color:#fff;display:grid;grid-template-rows:1fr auto}
 #login .art{display:grid;place-items:center;overflow:hidden}
