@@ -47,6 +47,8 @@ button:disabled{cursor:default;opacity:.4}
 .sw:not([switch]){appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;transition:background .2s;cursor:pointer}
 .sw:not([switch])::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:left .2s}
 .sw:not([switch]):checked{background:#30b457}.sw:not([switch]):checked::after{left:22px}
+/* 2本指の拡大・縮小を、アプリ全体で止める。先に拡大されていたとき（pz）だけは、戻せるようにSafariに任せる */
+*{touch-action:pan-x pan-y}.pz *{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @keyframes turn{to{transform:rotate(1turn)}}
 /* 読み込み中の印。止まって見えると固まったように見えるので「視差効果を減らす」でも回す */
@@ -248,8 +250,8 @@ html:has(dialog[open]){overflow:hidden}/* 後ろのタイムラインを動か�
 .md .gone>*{visibility:hidden}
 #view .strip{display:flex;height:100dvh;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}#view .strip::-webkit-scrollbar{display:none}
 /* 1回押すと、ボタンや説明を隠して画像だけにする。2回続けて押すと拡大（big） */
-#view :is(button,.num,p){transition:opacity .2s}#view.bare :is(button,.num,p){opacity:0;pointer-events:none}/* 2本指の拡大はSafariに任せず、写真だけを動かす（任せると、後ろのタイムラインまで一緒に動く）。先に画面が拡大されていたとき（pz）だけは、戻せるように任せる */
-#view,#view *{touch-action:pan-x pan-y}#view.pz,#view.pz *{touch-action:manipulation}#view .strip.big{overflow:hidden}
+#view :is(button,.num,p){transition:opacity .2s}#view.bare :is(button,.num,p){opacity:0;pointer-events:none}
+#view .strip.big{overflow:hidden}
 #view .strip>div{flex:0 0 100%;position:relative;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
 #view img{width:100%;height:100%;object-fit:contain;display:block;color:transparent}#view :is(img,video){background-position:center;background-size:contain;background-repeat:no-repeat}
 /* 動画は形に合わせた大きさで中央に置く。縦長でも、上の閉じるボタンと再生の操作が重ならないようにする */
@@ -577,14 +579,16 @@ function tapZoom(v,strip){const BIG=2.5,MAX=5;let im=null,k=1,x=0,y=0,last=null,
     el.getAnimations().forEach(a=>a.finish());im=el;clearTimeout(wait);last=null;strip.classList.add('big');strip.scrollLeft=i*strip.clientWidth;const s=span(e),c={x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2};two={d:s.d,k,c,x:(s.x-c.x-x)/k,y:(s.y-c.y-y)/k}};
   strip.addEventListener('touchstart',e=>{if(zoomed())return;if(e.touches.length===2){from=null;return pinch(e)}
     const mv=e.target.closest('video');from=im&&e.touches.length===1&&!(mv&&e.touches[0].clientY>mv.getBoundingClientRect().bottom-70)?e.touches[0]:null},{passive:true});
-  strip.addEventListener('touchmove',e=>{if(zoomed())return;if(e.touches.length>1&&e.cancelable)e.preventDefault();
+  strip.addEventListener('touchmove',e=>{if(zoomed())return;
     if(two){if(e.touches.length<2)return;const s=span(e),n=two.k*s.d/two.d;k=n<1?Math.max(.7,1-(1-n)*.5):n>MAX?MAX+(n-MAX)*.2:n;x=s.x-two.c.x-two.x*k;y=s.y-two.c.y-two.y*k;return put()}
     if(!from||!im||e.touches.length>1||!e.cancelable)return;e.preventDefault();const t=e.touches[0];x+=t.clientX-from.clientX;y+=t.clientY-from.clientY;from=t;keep();put()},{passive:false});
   // 指を離したら、元より小さいときは元の大きさに、端が内側に入ったときは端に合わせる。1本残っていれば、そのまま見回せる
   const end=e=>{if(!two||e.touches.length>1)return;two=null;if(k<1.05)return back();k=Math.min(k,MAX);keep();put(true);from=e.touches[0]||null};
   strip.addEventListener('touchend',end);strip.addEventListener('touchcancel',end)}
-$('#view').addEventListener('gesturestart',e=>{if(!zoomed())e.preventDefault()});
-visualViewport.addEventListener('resize',()=>$('#view').classList.toggle('pz',zoomed()));
+// 2本指で画面ごと拡大・縮小させない（写真と動画は、上の pinch で自分だけ大きくなる）
+document.addEventListener('gesturestart',e=>{if(!zoomed())e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable&&!zoomed())e.preventDefault()},{passive:false});
+visualViewport.addEventListener('resize',()=>document.documentElement.classList.toggle('pz',zoomed()));
 function poll(p,emojis){if(!p)return null;const box=h('form',{class:'poll'});const draw=p=>{const done=p.expired||p.voted;const meta=h('small',{},`${p.votes_count}票、${p.expired?'終了':p.expires_at?new Date(p.expires_at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+'まで':'受付中'}`);
     const base=p.multiple?(p.voters_count||p.votes_count):p.votes_count;
     if(done)box.replaceChildren(...p.options.map((o,i)=>{const n=base&&o.votes_count!=null?Math.round(o.votes_count/base*100):0;const r=h('div',{class:'r'},h('span',{},emojify(o.title,emojis),p.own_votes?.includes(i)?'（投票済み）':''),h('b',{},n+'%'));r.style.setProperty('--p',n+'%');return r}),meta);
