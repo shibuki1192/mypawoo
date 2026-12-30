@@ -163,6 +163,7 @@ button:disabled{cursor:default;opacity:.4}
 .pbox{min-height:100dvh}
 .find{padding:12px 16px}.find .cl>svg{position:absolute;left:13px;top:13px;width:18px;height:18px;color:var(--sub);pointer-events:none}.find .field{border:0;border-radius:22px;background:var(--fill);padding-left:38px;appearance:none}.find input::-webkit-search-cancel-button{display:none}
 .acc{position:relative;display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;width:100%;min-height:60px;padding:7px 36px 7px 16px;text-align:left;font-size:15px;line-height:20px}
+.rxr{grid-template-columns:42px 1fr auto}.rxr>:last-child{font-size:22px;line-height:1}.rxr>:last-child .emo{display:block;height:24px;max-width:90px;object-fit:contain}
 .acc .av{width:42px;height:42px}.acc b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .acc span{color:var(--sub);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis}
 .tag{position:relative;display:block;width:100%;min-height:48px;text-align:left;padding:10px 36px 10px 16px;font-weight:600}
@@ -637,6 +638,7 @@ function quoted(s,ctx){const q=s.quote;if(!q)return null;const o=origin(s),state
 // 絵文字リアクション（fedibirdなど、投稿に emoji_reactions が付いてくるサーバーだけ）。よそのサーバーの絵文字は 名前@サーバー で送る
 const rxFace=e=>{const u=safeUrl(e.static_url||e.url);return u?h('img',{class:'emo',src:u,alt:`:${e.name}:`,loading:'lazy'}):e.name};
 const rxId=e=>e.domain&&(e.url||e.static_url)?e.name+'@'+e.domain:e.name;
+const rxSum=s=>(s.emoji_reactions||[]).reduce((n,e)=>n+e.count,0);
 function reactions(s,focus,send){const l=(s.emoji_reactions||[]).filter(e=>e.count>0);if(!l.length)return null;const n=focus||l.length<9?l.length:7;
   return h('div',{class:'rx'},l.slice(0,n).map(e=>h('button',{'aria-pressed':String(!!e.me),'aria-label':`${e.name} ${e.count}件${e.me?'。押すと取り消し':''}`,onclick:x=>send(rxId(e),!e.me,x.currentTarget)},h('span',{},rxFace(e),h('b',{},String(e.count))))),n<l.length&&h('button',{'aria-label':'リアクションをすべて見る',onclick:()=>thread(s)},h('span',{},'+'+(l.length-n))))}
 function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me.id,secret=s.visibility==='private'||s.visibility==='direct',again=n=>card(w.reblog?{...w,reblog:n}:n,focus,nt,pin,ctx);
@@ -660,7 +662,7 @@ function card(w,focus,nt,pin,ctx){const s=w.reblog||w,a=s.account,mine=a.id===me
       h('div',{class:'act'},reply(String(s.replies_count||0)),bt,star(s.favourites_count),toggle('bookmark','bookmarked','bm','mark','ブックマーク'),rxB,rest)]};
   const alone=()=>[by(),h('div',{class:'row'},face(a),h('div',{class:'hd'},who)),full(),
     h('div',{class:'when'},new Date(s.created_at).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}),s.edited_at?'　編集済み':'',s.application?.name?'　'+s.application.name:''),
-    h('div',{class:'ppl'},h('button',{disabled:!s.reblogs_count,onclick:()=>boostBy(s)},icon('boost'),`${s.reblogs_count}件のブースト`),h('button',{disabled:!s.favourites_count,onclick:()=>favBy(s)},icon('star'),`${s.favourites_count}件のお気に入り`)),act()];
+    h('div',{class:'ppl'},h('button',{disabled:!s.reblogs_count,onclick:()=>boostBy(s)},icon('boost'),`${s.reblogs_count}件のブースト`),h('button',{disabled:!s.favourites_count,onclick:()=>favBy(s)},icon('star'),`${s.favourites_count}件のお気に入り`),can&&h('button',{disabled:!rxSum(s),onclick:()=>reactBy(s)},icon('smile'),`${rxSum(s)}件のリアクション`)),act()];
   const el=h('article',{class:'st'+(focus?' focus':'')+(nt?' nt':'')+(nt?.dim?' dim':''),'data-id':s.id,'data-by':byOf(a,w.account,nt?.actor),onclick:!focus&&(e=>{if(!e.target.closest('button,a,input,label,video,audio,form')&&!String(getSelection()))thread(s)})},
     nt?noticed():focus?alone():[by(),h('div',{class:'row'},face(a),h('div',{},h('div',{class:'bd'},h('div',{class:'hd'},who,time(ago(s.created_at))),cw,body,md,rx),act()))]);
   el.redo=n=>el.replaceWith(again(n));el.same=redraw;return el}
@@ -669,7 +671,7 @@ function more(s,at){const u=safeUrl(s.url||s.uri);showMenu(at,'',[[
   share(u),
   u&&h('button',{class:'mi',onclick:async()=>{close();try{await navigator.clipboard.writeText(u);toast('リンクをコピーしました')}catch{toast('コピーできませんでした。')}}},icon('link'),'リンクをコピー'),
   u&&linkItem('元のページで開く','out',u)],
-  [s.favourites_count>0&&item('お気に入りした人','star',()=>favBy(s)),s.reblogs_count>0&&item('ブーストした人','boost',()=>boostBy(s))],
+  [s.favourites_count>0&&item('お気に入りした人','star',()=>favBy(s)),s.reblogs_count>0&&item('ブーストした人','boost',()=>boostBy(s)),rxSum(s)>0&&item('リアクションした人','smile',()=>reactBy(s))],
   // 会話の通知は、自分が書いたか、自分あての投稿でだけ止められる
   [(s.muted||s.account.id===me.id||s.mentions?.some(m=>m.id===me.id))&&item(s.muted?'会話のミュートを解除':'この会話をミュート',s.muted?'bell':'belloff',()=>hush(s))],
   ...(s.account.id===me.id?[[item('編集する','pen',()=>edit(s)),s.visibility!=='direct'&&item(s.pinned?'固定を外す':'プロフィールに固定','pin',()=>pin(s))],[item('削除して書き直す','draft',()=>redraft(s),true),item('投稿を削除','trash',async()=>{if(await ask('この投稿を削除しますか？','削除する','元に戻せません。'))guard(async()=>{await api('/api/v1/statuses/'+s.id,{method:'DELETE'});shown(s.id).forEach(x=>x.remove());toast('削除しました')})},true)]]
@@ -704,7 +706,8 @@ async function scanMedia(path){const u=new URL(path,'https://x'),d=[];u.searchPa
 function list(path,render,empty,scan){let slow=false;
   const get=async p=>{if(!scan)return page(p);if(slow)return scan(p);try{return await page(p,{wait:6000})}catch(e){if(e.status&&e.status<500)throw e;const x=await scan(p);slow=true;return x}};
   const items=h('div'),note=blank(),end=h('div',{class:'more'}),el=h('div',{},items,note,end);let next=path,busy=false,gen=0;const o={el,first:null,ready:false,seen:new Set()};
-  const add=(arr,front)=>{const f=arr.filter(x=>!o.seen.has(x.id));f.forEach(x=>o.seen.add(x.id));const n=f.map(render).filter(Boolean);front?items.prepend(...n):items.append(...n)};
+  const key=x=>x.id??x.account.id+' '+rxId(x);// fedibirdのリアクションには番号がないので、人と絵文字で見分ける
+  const add=(arr,front)=>{const f=arr.filter(x=>!o.seen.has(key(x)));f.forEach(x=>o.seen.add(key(x)));const n=f.map(render).filter(Boolean);front?items.prepend(...n):items.append(...n)};
   const after=(d,n)=>{next=n;
     note.hidden=items.childElementCount>0;note.replaceChildren(...typeof empty==='function'?empty(!next):[empty]);if(next&&!d.length){note.hidden=false;note.replaceChildren('この先の200件には見つかりませんでした。 ',h('button',{class:'plain',onclick:load},'さらに前を探す'))}o.onload?.()};
   const load=async()=>{if(busy||!next)return;busy=true;const g=gen;note.hidden=false;note.replaceChildren(spinner());
@@ -796,6 +799,8 @@ const tagPage=name=>listPage('#'+name,T+`tag/${encodeURIComponent(name)}?limit=2
 const tagRow=n=>h('button',{class:'tag',onclick:()=>tagPage(n)},'#'+n);
 const favBy=s=>listPage('お気に入り',`/api/v1/statuses/${s.id}/favourited_by?limit=40`,'まだいません。',accRow,true);
 const boostBy=s=>listPage('ブースト',`/api/v1/statuses/${s.id}/reblogged_by?limit=40`,'まだいません。',accRow,true);
+// 付いているのに一覧が空のことがある（ミュートした人だけのとき、サーバーの設定で一覧を隠しているとき）
+const reactBy=s=>listPage('リアクション',`/api/v1/statuses/${s.id}/emoji_reactioned_by?limit=40`,'表示できる人がいません。',x=>{const r=accRow(x.account||x);if(x.account){r.classList.add('rxr');r.append(h('div',{},rxFace(x)))}return r},true);
 // 最近の検索は、検索を押したときと、結果を開いたときに覚える（アカウント別に8つまで）
 function searchPage(){const past=()=>store.get(own('found'))||[],keep=()=>{const v=q.value.trim();if(v)store.set(own('found'),[v,...past().filter(x=>x!==v)].slice(0,8))};let run=0,wait,kind='',full=false;
   const hint=()=>{const l=past(),tags=myTags();return h('div',{},l.length>0&&h('div',{class:'past'},h('h3',{},'最近の検索',h('button',{class:'plain',onclick:()=>{store.del(own('found'));find()}},'消す')),l.map(v=>h('button',{class:'tag',onclick:()=>{q.value=v;find(true)}},icon('clock'),h('span',{},v)))),

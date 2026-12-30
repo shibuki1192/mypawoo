@@ -26,6 +26,10 @@ def handle(r):
         if e:e.update(me=on,count=e['count']+(1 if on else 0))
         else:s['emoji_reactions'].append(dict(name=n,count=1,me=True))
         return j(s)
+    # fedibirdの返事には番号（id）がない
+    if p.endswith('/emoji_reactioned_by'):
+        if 'max_id' in q.url:return j([dict(RX[0],account=HANA)])
+        return r.fulfill(headers=dict(H,**{'Access-Control-Expose-Headers':'Link','Link':'<https://pawoo.net'+p+'?limit=40&max_id=5>; rel="next"'}),content_type='application/json',body=json.dumps([dict(RX[1],account=KEN),dict(RX[0],account=KEN)]))
     m=re.match(r'/api/v1/statuses/(\d+)(/context)?$',p)
     if m:return j(dict(ancestors=[],descendants=[]) if m[2] else next((x for x in HOME if x['id']==m[1]),None) or MOTO(m[1]))
     if p=='/api/v1/statuses':sent.append(json.loads(q.post_data));return j(toot(900,'',account=A))
@@ -61,7 +65,13 @@ with sync_playwright() as pw:
     g.click(st(59)+' .rb');g.wait_for_selector('#sheet h3:has-text("最近使った")');g.fill('#sheet input','👨‍👩‍👧');g.click('#sheet [aria-label="👨‍👩‍👧"]');wait(500);assert calls[-1]==('PUT','👨‍👩‍👧')
     g.click(st(59)+' .rb');g.wait_for_selector('#sheet img');g.fill('#sheet input','e449');g.click('#sheet [aria-label="e449"]');wait(500);assert calls[-1]==('PUT','e449');shot('s3reacted')
     # トゥート画面と通知
-    g.click(st(59)+' .tm >> nth=0');g.wait_for_selector('.focus .rx');shot('s4thread');g.click('#done');wait()
+    g.click(st(59)+' .tm >> nth=0');g.wait_for_selector('.focus .rx');shot('s4thread')
+    # リアクションした人の一覧。見るだけで、付け外しはしない
+    k=len(calls);g.click('.focus .ppl >> text=3件のリアクション');g.wait_for_selector('.rxr >> nth=2');shot('s4who');assert g.locator('.rxr').count()==3 and len(calls)==k
+    t=g.locator('.rxr').all_inner_texts();assert 'けん' in t[0] and 'けん' in t[1] and '👍' in t[1] and '👍' in t[2] and g.locator('.rxr >> nth=0 >> div:last-child .emo[alt=":ohayoo:"]').count()==1,t
+    g.click('#back');wait();g.click('#done');wait()
+    g.click(st(59)+' [aria-label=その他]');g.click('#menu >> text=リアクションした人');g.wait_for_selector('.rxr');g.click('#done');wait()
+    g.click(st(60)+' .tm >> nth=0');g.wait_for_selector('.focus .ppl');assert 'リアクション' not in g.inner_text('.focus .ppl');g.click('#done');wait()
     g.click('[data-t=bell]');g.wait_for_selector('.nh.emoji_reaction img');t=g.inner_text('#main');assert 'でリアクションしました' in t and 'あなたの投稿を引用しました' in t;shot('s5bell');g.click('[data-t=home]')
     # お気に入りタグ
     g.click('.toot');g.fill('#txt','たのしい');g.click('#tagb');g.wait_for_selector('#sheet[open] .form');assert 'まだ登録' in g.inner_text('#sheet')
