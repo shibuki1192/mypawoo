@@ -496,7 +496,15 @@ function rich(html,emojis,st){const doc=new DOMParser().parseFromString(html||''
 const plain=s=>{const d=new DOMParser().parseFromString((s.content||'').replace(/<br\s*\/?>|<\/p>/g,' '),'text/html');if(s.quote)d.querySelectorAll('.quote-inline').forEach(x=>x.remove());return d.body.textContent.trim()};
 const plainName=m=>m.name.replace(/:[A-Za-z0-9_]+:/g,'').trim()||m.acct;
 const nameOf=a=>emojify(a.display_name||a.username,a.emojis);
-const avatar=a=>h('img',{class:'av',src:safeUrl(a.avatar_static||a.avatar),alt:'',loading:'lazy'});
+// アイコン。自分のサーバーにある画像が壊れているときは、人の形の絵を出し、その人のサーバーに今のアイコンを聞いて入れ替える（ログイン情報は送らない）
+const noFace='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52"><path fill="#8b8f9c" d="M26 12a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9 46c0-8 7-13 17-13s17 5 17 13v6H9z"/></svg>');
+const isMissing=u=>!!u&&/\/missing\.png$/.test(new URL(u).pathname),faces=new Map();// 聞いた結果。アプリを開いている間は覚えておく
+function askFace(a,u){const m=/^https:\/\/([^/]+)\/(?:@|users\/)([^/@?#]+)$/.exec(a.url||''),k=a.url+' '+u;if(!m||m[1]===S?.host||!navigator.onLine)return Promise.resolve(null);
+  if(!faces.has(k)){const o={};o.p=call(m[1],'/api/v1/accounts/lookup?acct='+m[2],{wait:8000}).then(({d})=>{const v=safeUrl(d?.avatar_static||d?.avatar);return o.u=isMissing(v)?null:v}).catch(()=>{setTimeout(()=>faces.delete(k),300000);return null});faces.set(k,o)}
+  return faces.get(k).p}
+function avatar(a,cls='av'){const u=safeUrl(a.avatar_static||a.avatar),had=faces.get(a.url+' '+u)?.u;let own=!had;
+  const swap=()=>{own=false;askFace(a,u).then(v=>{if(v)el.src=v})},el=h('img',{class:cls,src:had||u||noFace,alt:'',loading:'lazy',
+    onerror:()=>{if(el.src===noFace)return;el.src=noFace;if(own)swap()},onload:()=>{if(own&&isMissing(u))swap()}});return el}
 const ago=t=>{const d=new Date(t),s=(Date.now()-d)/1000;return s<60?'たった今':s<3600?Math.floor(s/60)+'分':s<86400?Math.floor(s/3600)+'時間':s<604800?Math.floor(s/86400)+'日':d.toLocaleDateString('ja-JP',d.getFullYear()===new Date().getFullYear()?{month:'numeric',day:'numeric'}:{})};
 const VIS={unlisted:'未収載',private:'限定',direct:'DM'};
 
@@ -841,7 +849,7 @@ const hidePop=()=>{clearTimeout(popT);flip($('#pop'),false)};
 // 新着を画面の上に数秒出す。メニューや投稿画面を開いている間は待ち、閉じてから出す
 function announce(){if(!news.length||opened.length||!S||$('#app').hidden)return;const [n]=news,more=news.length-1;news=[];if(cur()===tabs.bell&&tabs.bell.all())return;
   const a=n.account,[ic,tx]=kindOf(n),s=n.status,sub=more?`ほかにも新しい通知が${more>=20?'20件以上':more+'件'}あります`:s&&(s.spoiler_text||plain(s)||(s.media_attachments?.length?'画像':''));
-  hidePop();$('#pop').replaceChildren(h('button',{class:n.type,onclick:()=>{hidePop();tabs.bell?.top();if(cur()!==tabs.bell)go('bell')}},a&&h('img',{class:'pi',src:safeUrl(a.avatar_static||a.avatar),alt:''}),h('div',{},h('b',{},h('i',{style:'font-style:normal'},says(n,tx))),sub&&h('span',{},sub)),icon(ic)));
+  hidePop();$('#pop').replaceChildren(h('button',{class:n.type,onclick:()=>{hidePop();tabs.bell?.top();if(cur()!==tabs.bell)go('bell')}},a&&avatar(a,'pi'),h('div',{},h('b',{},h('i',{style:'font-style:normal'},says(n,tx))),sub&&h('span',{},sub)),icon(ic)));
   flip($('#pop'),true);popT=setTimeout(hidePop,6000)}
 {let y=null;const p=$('#pop');p.addEventListener('touchstart',e=>{y=e.touches[0].clientY},{passive:true});p.addEventListener('touchmove',e=>{if(y!==null&&e.touches[0].clientY-y<-20){y=null;hidePop()}},{passive:true})}
 // 新しい通知を取りに行き、赤い印・通知の一覧・お知らせに反映する。取得中に呼ばれたら、終わってからもう一度行う
@@ -907,7 +915,7 @@ function thread(s){let first=true;const el=h('section');const p={title:'投稿',
       if(cur()===p){scrollTo(0,0);if(first){const r=c.getBoundingClientRect();scrollTo(0,Math.min(r.bottom-$('#nav').getBoundingClientRect().top,r.top-$('#top').offsetHeight))}park()}first=false;
       askCard(s).then(()=>{const f=el.querySelector('.focus>.full'),v=preview(s);if(f&&v&&!f.querySelector('.pv')){const x=f.querySelector('.rx');x?x.before(v):f.append(v)}})}catch(e){el.lastChild.textContent=e.message}}};push(p);p.reload()}
 // 背景画像を決めていない人には、サーバーが missing.png を返す
-const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!/\/missing\.png$/.test(new URL(u).pathname)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
+const cover=a=>{const u=safeUrl(a.header_static||a.header);return u&&!isMissing(u)&&h('img',{class:'hd',src:u,alt:'',onerror:e=>e.target.remove()})};
 const relate=(id,act,json)=>api(`/api/v1/accounts/${encodeURIComponent(id)}/${act}`,{method:'POST',json}).then(x=>x.d);
 // ミュート・ブロック・通報。done には新しい関係が渡る
 async function mute(a,done){if(!await allowed('mutes','prof',a.id))return;await guard(async()=>{const s=S,r=await relate(a.id,'mute'),back=wipe(a.id);toast(`@${a.acct} をミュートしました。左上のメニューの「フィルターとミュート」で解除できます。`,['取り消す',()=>{if(S===s)undo(a,'unmute',r=>{back();done?.(r)})}]);done?.(r)})}
